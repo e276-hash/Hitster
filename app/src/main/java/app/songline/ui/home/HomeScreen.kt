@@ -24,7 +24,7 @@ fun HomeScreen(onPlay: () -> Unit, onCards: () -> Unit, onDesign: () -> Unit, on
     val t = LocalSongTheme.current
     ScreenColumn(Modifier.padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(14.dp))
-        SonglineLogo(Modifier.fillMaxWidth(), size = 46)
+        SonglineLogo(Modifier.fillMaxWidth(), textSize = 46)
         Spacer(Modifier.height(16.dp))
         val pill = RoundedCornerShape(t.buttonCorner.dp)
         Box(Modifier.align(Alignment.CenterHorizontally)) {
