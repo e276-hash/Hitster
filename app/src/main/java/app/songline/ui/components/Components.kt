@@ -343,19 +343,19 @@ fun Waveform(modifier: Modifier = Modifier, highlight: ClosedFloatingPointRange<
 
 /** Original app logo: neon wordmark + timeline underline. */
 @Composable
-fun SonglineLogo(modifier: Modifier = Modifier, size: Int = 54) {
+fun SonglineLogo(modifier: Modifier = Modifier, textSize: Int = 54) {
     val t = LocalSongTheme.current
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center) {
             Text(
-                "SONGLINE", fontSize = size.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, maxLines = 1,
+                "SONGLINE", fontSize = textSize.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, maxLines = 1,
                 style = TextStyle(
                     color = t.neonC,
                     shadow = Shadow(t.neonC, Offset.Zero, 38f * (0.3f + t.glow)),
                 ),
             )
             Text(
-                "SONGLINE", fontSize = size.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, maxLines = 1,
+                "SONGLINE", fontSize = textSize.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, maxLines = 1,
                 style = TextStyle(color = Color.Transparent, drawStyle = Stroke(width = 3f)),
                 modifier = Modifier.graphicsLayer { alpha = 0.95f },
             )
