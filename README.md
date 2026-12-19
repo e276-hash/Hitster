@@ -1,0 +1,44 @@
+# SONGLINE – Das Musik-Zeitstrahlspiel (Android)
+
+Kotlin · Jetzt Jetpack Compose · Material 3 · Room · DataStore · CameraX + ML Kit · Spotify Web API (PKCE)
+
+Eigenständiges Musik-Partyspiel mit **eigenem Branding** und einem vollständig anpassbaren **Design-Studio**.
+Es unterstützt eigene Karten (eigene QR-Codes) und das Einlesen originaler Spielkarten über deren QR-Code.
+Es ist ein unabhängiges Projekt und nicht mit HITSTER, Jumbo oder Spotify verbunden.
+
+## APK bauen (GitHub Actions)
+1. Projekt in ein GitHub-Repository pushen (Branch `main`).
+2. Tab **Actions → Android Debug APK** läuft automatisch (oder „Run workflow“).
+3. Nach dem Lauf unter **Artifacts → `songline-debug-apk`** die APK herunterladen und installieren.
+Schlägt der Build fehl, liegt das Log als Artifact `build-log` bei – bitte die letzten Fehlzeilen weitergeben.
+
+Lokal: Android Studio (Koala+) öffnen, JDK 17, `./gradlew assembleDebug`.
+
+## Spotify einrichten (einmalig, nötig für Original-Karten und Wiedergabe)
+1. https://developer.spotify.com/dashboard → *Create app*.
+2. **Redirect URI**: `songline://callback` (Spotify-Regeln für Redirect-URIs ändern sich – bei Fehlermeldung dort prüfen).
+3. In der App: *Einstellungen → Streaming-Dienst* → Client-ID einfügen → *Mit Spotify verbinden*.
+Es wird nur das Client-ID-Verfahren mit PKCE genutzt (kein Secret, kein Passwort in der App). Tokens liegen verschlüsselt (Android Keystore).
+Direkte Wiedergabe über die Web-API braucht **Spotify Premium** und die geöffnete Spotify-App auf dem Gerät. Ohne Premium bietet die App „In Spotify öffnen“.
+Hinweis: Spotify hat 2024/25 mehrfach API-Regeln für Entwickler-Apps geändert (z. B. Nutzerlimits im Development-Modus). Bitte im Dashboard prüfen.
+
+## Original-Karten – was technisch möglich ist
+Die öffentliche Datei `gameset_database.json` enthält pro Edition nur **Kartennummer → Spotify-Track-ID** (kein Titel, kein Jahr).
+Die App lädt sie (ohne Umgehung von Zugriffsschutz), erkennt QR-Links wie `…/de/00232` und holt Titel, Interpret und **Albumjahr** über die Spotify-API.
+Grenzen:
+- Das Albumjahr ist nicht immer das Originaljahr (Compilations/Neuauflagen). Im Spiel gibt es **„Jahr korrigieren“**, die Korrektur wird gespeichert.
+- Kartennummern sind **nicht edition-eindeutig**. Die App wählt per SKU im QR (falls vorhanden), sonst nach Spracheinstellung/Heuristik. Wähle bei Bedarf unter *Einstellungen → Original-Edition* die richtige Box.
+- Welche Editionen enthalten sind, bestimmt die Datei; Aktualisierung über *Kartendatenbank aktualisieren*.
+
+## Eigene Karten
+Kartenverwaltung → Set anlegen → Karten (Suche über Spotify oder manuell), CSV-Import/-Export (`title;artist;year;spotify;cover`), QR je Karte (teilen) und **Druckbogen-PDF** (Vorder-/Rückseiten, duplextauglich). Max. 500 Karten je Set. Eigene und Original-Karten laufen im selben Spiel.
+
+## Spielablauf
+Spieler/Namen/Modus wählen → jeder erhält eine Startkarte → Karte scannen (oder Nummer eingeben / Zufallskarte aus eigenen Sets) → Song hören → im Zeitstrahl platzieren → prüfen → nächster Spieler. Modi: Klassisch, Sprint, Experte. Token: Überspringen (1), Karte kaufen (3), Bonus für Titel & Interpret.
+
+## Architektur
+`theme/` zentrales Theme-System (alle Farben/Effekte in `ThemeSpec`, keine Farben in Screens) · `data/db` Room · `data/settings` DataStore · `data/spotify` Auth/API/Wiedergabe · `data/hitster` Kartendatenbank · `data/cards` QR/CSV/PDF · `game/` Spiellogik · `ui/` Compose-Screens · Mehrsprachigkeit über `values/` (DE) und `values-en/` (EN).
+
+## Ehrlicher Status
+- Die Code-Basis wurde statisch geprüft (Syntax, Ressourcen, interne Imports), aber **nicht in dieser Umgebung kompiliert** (Android-Maven nicht erreichbar). Der erste CI-Lauf ist der echte Test.
+- Nicht umgesetzt: weitere Streaming-Dienste (nur Spotify), Spotify-App-Remote-SDK, Vorschau-Clips über `preview_url` (von Spotify weitgehend abgeschaltet – „Vorschau“ nutzt stattdessen einen Ausschnitt per Seek + Pause).
