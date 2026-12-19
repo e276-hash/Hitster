@@ -33,6 +33,12 @@ Grenzen:
 ## Eigene Karten
 Kartenverwaltung → Set anlegen → Karten (Suche über Spotify oder manuell), CSV-Import/-Export (`title;artist;year;spotify;cover`), QR je Karte (teilen) und **Druckbogen-PDF** (Vorder-/Rückseiten, duplextauglich). Max. 500 Karten je Set. Eigene und Original-Karten laufen im selben Spiel.
 
+### Songs oder ganze Playlists per Link importieren
+Kartenverwaltung → Set öffnen → **Link importieren** (oder auf der Startseite der Kartenverwaltung **Set aus Spotify-Link**). Song-Link = 1 Karte, Playlist-Link = alle Songs (max. 500, Duplikate werden übersprungen). Titel, Interpret, Cover und Jahr kommen von Spotify; das Jahr ist das Albumjahr und sollte geprüft werden. Von Spotify erstellte oder private Playlists sind über die API oft nicht lesbar – dann die Songs in eine eigene öffentliche Playlist kopieren.
+
+### Drucken / PDF
+Im Set auf **Drucken / PDF**: direkt drucken (Android-Druckdialog), PDF teilen oder speichern. Layout: A4, 3×4 Karten (6×6 cm), Vorder- und Rückseiten abwechselnd.
+
 ## Spielablauf
 Spieler/Namen/Modus wählen → jeder erhält eine Startkarte → Karte scannen (oder Nummer eingeben / Zufallskarte aus eigenen Sets) → Song hören → im Zeitstrahl platzieren → prüfen → nächster Spieler. Modi: Klassisch, Sprint, Experte. Token: Überspringen (1), Karte kaufen (3), Bonus für Titel & Interpret.
 

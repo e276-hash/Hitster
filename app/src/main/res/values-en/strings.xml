@@ -84,11 +84,13 @@
     <string name="err_db_unavailable">The original card database is unavailable. Check your connection and update it in settings.</string>
     <string name="err_duplicate">This card was already played in this game.</string>
     <string name="err_generic">Unknown error.</string>
+    <string name="err_link_unknown">This is not a valid Spotify link to a song or playlist.</string>
     <string name="err_needs_client_id">Original cards need your Spotify Client ID. Enter it in settings.</string>
     <string name="err_needs_login">For original cards you need to connect to Spotify in settings.</string>
     <string name="err_network">Network error: %1$s</string>
     <string name="err_network_short">Song data could not be loaded. Check your connection.</string>
     <string name="err_no_cards_left">No unplayed cards left in the chosen sets.</string>
+    <string name="err_playlist_forbidden">This playlist cannot be read (e.g. private or created by Spotify). Copy the songs into your own public playlist and use that link.</string>
     <string name="err_rate_limited">Spotify is rate limiting requests. Please wait a moment.</string>
     <string name="err_set_full">The set is full (max. 500 cards).</string>
     <string name="err_spotify_login">Please connect to Spotify in settings first.</string>
@@ -97,6 +99,9 @@
     <string name="err_year">Please enter a valid year (1000–2100).</string>
     <string name="export_backup">Export backup</string>
     <string name="export_csv">Export CSV</string>
+    <string name="export_hint">Print sheet: 3×4 cards (6×6 cm) per page, fronts and backs alternating. For double-sided printing choose “flip on long edge”.</string>
+    <string name="export_print">Print / PDF</string>
+    <string name="export_title">Export cards</string>
     <string name="fix_year">Fix year</string>
     <string name="fix_year_hint">The year comes from the album and can differ for compilations or re-releases. Your correction is saved.</string>
     <string name="flip_phone">Flip phone</string>
@@ -119,7 +124,13 @@
     <string name="grant_camera">Allow camera</string>
     <string name="import_backup">Import backup</string>
     <string name="import_csv">Import CSV</string>
+    <string name="import_link">Import link</string>
+    <string name="import_now">Import</string>
     <string name="language">Language</string>
+    <string name="link_import_hint">Paste the link to a song or a whole playlist. Title, artist, year and cover are imported automatically (max. 500 cards per set).</string>
+    <string name="link_import_title">Import Spotify link</string>
+    <string name="link_result">%1$d cards added, %2$d skipped (duplicates, local files or set full).</string>
+    <string name="link_year_note">Note: the year is the album\'s release year – please spot-check it.</string>
     <string name="live_preview">Live preview</string>
     <string name="mode_classic">Classic</string>
     <string name="mode_classic_sub">Collect cards in your timeline. First to reach the target wins.</string>
@@ -154,6 +165,9 @@
     <string name="pb_not_logged_in">Not connected to Spotify. Open the song manually in Spotify.</string>
     <string name="pb_other">Playback failed.</string>
     <string name="pb_premium">Direct playback needs Spotify Premium. Open the song in Spotify instead.</string>
+    <string name="pdf_save">Save PDF</string>
+    <string name="pdf_saved">PDF saved.</string>
+    <string name="pdf_share">Share PDF</string>
     <string name="place_hint">Where does the song belong on your timeline? Tap a +.</string>
     <string name="play_now">Play now</string>
     <string name="player_count">Number of players</string>
@@ -166,6 +180,7 @@
     <string name="preview_seconds">Preview length (sec.)</string>
     <string name="preview_song">Song title</string>
     <string name="preview_sub">You hear a short excerpt of a song.</string>
+    <string name="print_now">Print now</string>
     <string name="print_pdf">Print sheet (PDF)</string>
     <string name="qr_hint">Card ID: %1$s. Print the QR code and stick it on a card.</string>
     <string name="qr_scanner">QR scanner</string>
@@ -192,6 +207,7 @@
     <string name="search_cards">Search cards</string>
     <string name="select_mode">Game mode</string>
     <string name="service_info">Only Spotify is supported right now. Other streaming services are not implemented yet.</string>
+    <string name="set_from_link">Set from Spotify link</string>
     <string name="set_name">Set name</string>
     <string name="settings">Settings</string>
     <string name="setup_spotify_warning">Original cards require a Spotify connection. Tap here to set it up.</string>

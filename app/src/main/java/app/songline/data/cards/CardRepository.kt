@@ -76,6 +76,24 @@ class CardRepository(
         return ImportResult(toInsert.size, skipped + parsed.errors.size, parsed.errors, limit)
     }
 
+    /** Adds Spotify tracks as cards: skips duplicates (same track), tracks without year, and respects the 500 limit. */
+    suspend fun addTracks(setId: String, tracks: List<app.songline.data.spotify.TrackInfo>): ImportResult {
+        val existing = cardDao.listBySet(setId).map { it.spotifyId }.toHashSet()
+        var free = MAX_CARDS_PER_SET - cardDao.count(setId)
+        val toInsert = ArrayList<CustomCardEntity>()
+        var skipped = 0
+        var limit = false
+        for (t in tracks) {
+            if (t.id in existing || t.year <= 0) { skipped++; continue }
+            if (free <= 0) { skipped++; limit = true; continue }
+            existing.add(t.id)
+            toInsert.add(newCard(setId, t.title, t.artist, t.year, t.id, t.coverUrl))
+            free--
+        }
+        cardDao.upsertAll(toInsert)
+        return ImportResult(toInsert.size, skipped, emptyList(), limit)
+    }
+
     suspend fun exportCsv(setId: String): String = CsvCodec.export(cardDao.listBySet(setId))
 
     suspend fun cardsOfSet(setId: String): List<CustomCardEntity> = cardDao.listBySet(setId)

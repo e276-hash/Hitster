@@ -84,11 +84,13 @@
     <string name="err_db_unavailable">Die Original-Kartendatenbank ist nicht verfügbar. Prüfe die Internetverbindung und aktualisiere sie in den Einstellungen.</string>
     <string name="err_duplicate">Diese Karte wurde in diesem Spiel schon gespielt.</string>
     <string name="err_generic">Unbekannter Fehler.</string>
+    <string name="err_link_unknown">Das ist kein gültiger Spotify-Link zu einem Song oder einer Playlist.</string>
     <string name="err_needs_client_id">Für Original-Karten wird die Spotify-Client-ID benötigt. Trage sie in den Einstellungen ein.</string>
     <string name="err_needs_login">Für Original-Karten musst du dich in den Einstellungen mit Spotify verbinden.</string>
     <string name="err_network">Netzwerkfehler: %1$s</string>
     <string name="err_network_short">Die Songdaten konnten nicht geladen werden. Prüfe die Internetverbindung.</string>
     <string name="err_no_cards_left">Keine ungespielten Karten mehr in den gewählten Sets.</string>
+    <string name="err_playlist_forbidden">Diese Playlist kann nicht gelesen werden (z. B. privat oder von Spotify erstellt). Kopiere die Songs in eine eigene, öffentliche Playlist und nutze deren Link.</string>
     <string name="err_rate_limited">Spotify begrenzt gerade die Anfragen. Bitte kurz warten.</string>
     <string name="err_set_full">Das Set ist voll (max. 500 Karten).</string>
     <string name="err_spotify_login">Bitte zuerst in den Einstellungen mit Spotify verbinden.</string>
@@ -97,6 +99,9 @@
     <string name="err_year">Bitte ein gültiges Jahr (1000–2100) eingeben.</string>
     <string name="export_backup">Backup exportieren</string>
     <string name="export_csv">CSV exportieren</string>
+    <string name="export_hint">Druckbogen: 3×4 Karten (6×6 cm) pro Seite, Vorder- und Rückseiten abwechselnd. Beim beidseitigen Druck „An der langen Kante wenden“ wählen.</string>
+    <string name="export_print">Drucken / PDF</string>
+    <string name="export_title">Karten exportieren</string>
     <string name="fix_year">Jahr korrigieren</string>
     <string name="fix_year_hint">Das Jahr kommt vom Album und kann bei Compilations oder Neuauflagen abweichen. Die Korrektur wird gespeichert.</string>
     <string name="flip_phone">Telefon umdrehen</string>
@@ -119,7 +124,13 @@
     <string name="grant_camera">Kamera erlauben</string>
     <string name="import_backup">Backup importieren</string>
     <string name="import_csv">CSV importieren</string>
+    <string name="import_link">Link importieren</string>
+    <string name="import_now">Importieren</string>
     <string name="language">Sprache</string>
+    <string name="link_import_hint">Füge den Link zu einem Song oder einer ganzen Playlist ein. Titel, Interpret, Jahr und Cover werden automatisch übernommen (max. 500 Karten je Set).</string>
+    <string name="link_import_title">Spotify-Link importieren</string>
+    <string name="link_result">%1$d Karten hinzugefügt, %2$d übersprungen (Duplikate, lokale Dateien oder Set voll).</string>
+    <string name="link_year_note">Hinweis: Das Jahr ist das Erscheinungsjahr des Albums – bitte stichprobenartig prüfen.</string>
     <string name="live_preview">Live-Vorschau</string>
     <string name="mode_classic">Klassisch</string>
     <string name="mode_classic_sub">Sammle Karten im Zeitstrahl. Wer zuerst die Zielzahl erreicht, gewinnt.</string>
@@ -154,6 +165,9 @@
     <string name="pb_not_logged_in">Nicht mit Spotify verbunden. Öffne den Song manuell in Spotify.</string>
     <string name="pb_other">Wiedergabe fehlgeschlagen.</string>
     <string name="pb_premium">Die direkte Wiedergabe benötigt Spotify Premium. Öffne den Song stattdessen in Spotify.</string>
+    <string name="pdf_save">PDF speichern</string>
+    <string name="pdf_saved">PDF gespeichert.</string>
+    <string name="pdf_share">PDF teilen</string>
     <string name="place_hint">Wo gehört der Song in deinen Zeitstrahl? Tippe auf ein +.</string>
     <string name="play_now">Jetzt spielen</string>
     <string name="player_count">Spieleranzahl</string>
@@ -166,6 +180,7 @@
     <string name="preview_seconds">Länge der Vorschau (Sek.)</string>
     <string name="preview_song">Songtitel</string>
     <string name="preview_sub">Du hörst einen kurzen Ausschnitt aus einem Lied.</string>
+    <string name="print_now">Direkt drucken</string>
     <string name="print_pdf">Druckbogen (PDF)</string>
     <string name="qr_hint">Karten-ID: %1$s. QR-Code ausdrucken und auf eine Karte kleben.</string>
     <string name="qr_scanner">QR-Scanner</string>
@@ -192,6 +207,7 @@
     <string name="search_cards">Karten suchen</string>
     <string name="select_mode">Spielmodus</string>
     <string name="service_info">Aktuell wird nur Spotify unterstützt. Weitere Streaming-Dienste sind noch nicht umgesetzt.</string>
+    <string name="set_from_link">Set aus Spotify-Link</string>
     <string name="set_name">Name des Sets</string>
     <string name="settings">Einstellungen</string>
     <string name="setup_spotify_warning">Für Original-Karten ist eine Spotify-Verbindung nötig. Tippe hier, um sie einzurichten.</string>

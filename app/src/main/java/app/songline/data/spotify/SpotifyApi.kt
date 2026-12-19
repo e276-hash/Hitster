@@ -41,6 +41,8 @@ sealed interface ApiResult<out T> {
     data class Failure(val code: Int, val message: String) : ApiResult<Nothing>
 }
 
+private data class PlaylistPage(val tracks: List<TrackInfo>, val count: Int, val hasNext: Boolean)
+
 class SpotifyApi(
     private val http: OkHttpClient,
     private val auth: SpotifyAuth,
@@ -126,6 +128,46 @@ class SpotifyApi(
                 items.optJSONObject(i)?.let { parseTrack(it) }
             }
         }
+
+    suspend fun playlistName(id: String): ApiResult<String> =
+        call("GET", "playlists/$id", mapOf("fields" to "name")) { JSONObject(it).optString("name") }
+
+    /**
+     * All tracks of a playlist (Spotify's current endpoint is /playlists/{id}/items).
+     * Episodes, local files and unavailable entries are skipped. Stops after [max] tracks.
+     */
+    suspend fun playlistTracks(id: String, max: Int = 500): ApiResult<List<TrackInfo>> {
+        val out = ArrayList<TrackInfo>()
+        var offset = 0
+        while (offset < 3000) {
+            val page = call("GET", "playlists/$id/items", mapOf("limit" to "50", "offset" to offset.toString())) { text ->
+                val j = JSONObject(text)
+                val arr = j.optJSONArray("items") ?: JSONArray()
+                val tracks = (0 until arr.length()).mapNotNull { i ->
+                    val entry = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val t = entry.optJSONObject("item") ?: entry.optJSONObject("track") ?: return@mapNotNull null
+                    if (t.optBoolean("is_local")) return@mapNotNull null
+                    if (t.optString("type", "track") != "track") return@mapNotNull null
+                    if (t.optString("id").isBlank()) return@mapNotNull null
+                    parseTrack(t)
+                }
+                PlaylistPage(tracks, arr.length(), !j.isNull("next"))
+            }
+            when (page) {
+                is ApiResult.Ok -> {
+                    out.addAll(page.value.tracks)
+                    if (!page.value.hasNext || page.value.count == 0 || out.size >= max) break
+                    offset += page.value.count
+                }
+                else -> {
+                    if (out.isNotEmpty()) break
+                    @Suppress("UNCHECKED_CAST")
+                    return page as ApiResult<List<TrackInfo>>
+                }
+            }
+        }
+        return ApiResult.Ok(out.take(max))
+    }
 
     suspend fun profile(): ApiResult<SpotifyProfile> =
         call("GET", "me") { text ->

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +41,9 @@ import app.songline.data.spotify.ApiResult
 import app.songline.data.spotify.TrackInfo
 import app.songline.theme.LocalSongTheme
 import app.songline.ui.components.*
+import app.songline.util.PdfPrint
 import app.songline.util.Share
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,6 +51,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+sealed interface LinkImportResult {
+    data class Done(val setId: String, val added: Int, val skipped: Int, val limit: Boolean) : LinkImportResult
+    object BadLink : LinkImportResult
+    object Forbidden : LinkImportResult
+    object NeedLogin : LinkImportResult
+    data class Error(val message: String) : LinkImportResult
+}
 
 class CardsViewModel(private val c: AppContainer) : ViewModel() {
     val sets: StateFlow<List<SetWithCount>> =
@@ -106,6 +117,54 @@ class CardsViewModel(private val c: AppContainer) : ViewModel() {
         _msg.value = summary(r.imported, r.skipped) + if (r.limitReached) "  (max. $MAX_CARDS_PER_SET)" else ""
     }
 
+    /** Imports a single song link or a whole playlist link. [targetSetId] == null creates a new set. */
+    fun importLink(link: String, targetSetId: String?, onResult: (LinkImportResult) -> Unit) = viewModelScope.launch {
+        val playlistId = SpotifyLinks.extractPlaylistId(link)
+        val trackId = if (playlistId == null) SpotifyLinks.extractTrackId(link) else null
+        if (playlistId == null && trackId == null) { onResult(LinkImportResult.BadLink); return@launch }
+        _busy.value = true
+        try {
+            val tracks: List<TrackInfo>
+            var suggestedName = "Spotify"
+            if (playlistId != null) {
+                when (val r = c.spotifyApi.playlistTracks(playlistId)) {
+                    is ApiResult.Ok -> tracks = r.value
+                    ApiResult.NotLoggedIn, ApiResult.NoClientId -> { onResult(LinkImportResult.NeedLogin); return@launch }
+                    is ApiResult.Failure -> {
+                        onResult(if (r.code == 403 || r.code == 404) LinkImportResult.Forbidden else LinkImportResult.Error(r.message))
+                        return@launch
+                    }
+                    else -> { onResult(LinkImportResult.Error("rate limit")); return@launch }
+                }
+                if (targetSetId == null) {
+                    (c.spotifyApi.playlistName(playlistId) as? ApiResult.Ok)?.value?.takeIf { it.isNotBlank() }?.let { suggestedName = it }
+                }
+            } else {
+                when (val r = c.trackRepo.get(trackId.orEmpty())) {
+                    is ApiResult.Ok -> { tracks = listOf(r.value); suggestedName = r.value.title }
+                    ApiResult.NotLoggedIn, ApiResult.NoClientId -> { onResult(LinkImportResult.NeedLogin); return@launch }
+                    is ApiResult.Failure -> { onResult(LinkImportResult.Error(r.message)); return@launch }
+                    else -> { onResult(LinkImportResult.Error("rate limit")); return@launch }
+                }
+            }
+            val setId = targetSetId ?: c.cardRepo.createSet(suggestedName)
+            val res = c.cardRepo.addTracks(setId, tracks)
+            onResult(LinkImportResult.Done(setId, res.imported, res.skipped, res.limitReached))
+        } catch (e: Exception) {
+            onResult(LinkImportResult.Error(e.message ?: "error"))
+        } finally {
+            _busy.value = false
+        }
+    }
+
+    fun buildPdf(ctx: android.content.Context, setId: String, name: String, onFile: (File) -> Unit) = viewModelScope.launch {
+        _busy.value = true
+        runCatching { withContext(Dispatchers.Default) { PdfExporter.export(ctx, name, c.cardRepo.cardsOfSet(setId)) } }
+            .onSuccess { onFile(it) }
+            .onFailure { _msg.value = it.message }
+        _busy.value = false
+    }
+
     fun exportCsv(setId: String, onText: suspend (String) -> Unit) = viewModelScope.launch { onText(c.cardRepo.exportCsv(setId)) }
 
     fun exportPdf(ctx: android.content.Context, setId: String, name: String) = viewModelScope.launch {
@@ -125,6 +184,7 @@ fun CardSetsScreen(vm: CardsViewModel, onOpenSet: (String) -> Unit) {
     val db by vm.dbStatus.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     var showNew by remember { mutableStateOf(false) }
+    var showLink by remember { mutableStateOf(false) }
 
     ScreenColumn {
         SongTopBar(stringResource(R.string.card_management))
@@ -147,6 +207,7 @@ fun CardSetsScreen(vm: CardsViewModel, onOpenSet: (String) -> Unit) {
                 }
             }
             item { Spacer(Modifier.height(4.dp)); NeonButton(stringResource(R.string.new_set), { showNew = true }, Modifier.fillMaxWidth(), height = 56.dp, icon = Icons.Filled.Add) }
+            item { NeonButton(stringResource(R.string.set_from_link), { showLink = true }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 56.dp, icon = Icons.Filled.Link, fontSize = 16) }
 
             item { SectionLabel(stringResource(R.string.original_cards)) }
             item {
@@ -166,6 +227,7 @@ fun CardSetsScreen(vm: CardsViewModel, onOpenSet: (String) -> Unit) {
         }
     }
     if (showNew) NameDialog(stringResource(R.string.new_set), "", { showNew = false }) { vm.createSet(it) { id -> onOpenSet(id) } }
+    if (showLink) LinkImportDialog(vm, null, onDismiss = { showLink = false }, onDone = { id -> showLink = false; onOpenSet(id) })
 }
 
 @Composable
@@ -193,6 +255,9 @@ fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit) {
     var rename by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmCard by remember { mutableStateOf<CustomCardEntity?>(null) }
+    var showLink by remember { mutableStateOf(false) }
+    var showExport by remember { mutableStateOf(false) }
+    var pendingPdf by remember { mutableStateOf<File?>(null) }
     val snack = remember { SnackbarHostState() }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
@@ -207,6 +272,14 @@ fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit) {
             runCatching { ctx.contentResolver.openOutputStream(u)?.use { it.write(text.toByteArray(Charsets.UTF_8)) } }
             vm.toast(ctx.getString(R.string.csv_exported))
         }
+    }
+    val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u ->
+        val f = pendingPdf
+        if (u != null && f != null) {
+            runCatching { ctx.contentResolver.openOutputStream(u)?.use { out -> f.inputStream().use { it.copyTo(out) } } }
+            vm.toast(ctx.getString(R.string.pdf_saved))
+        }
+        pendingPdf = null
     }
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.clearMsg() } }
 
@@ -223,7 +296,7 @@ fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menu = false; rename = true })
                         DropdownMenuItem(text = { Text(stringResource(R.string.import_csv)) }, leadingIcon = { Icon(Icons.Filled.FileDownload, null) }, onClick = { menu = false; importLauncher.launch(arrayOf("text/*", "application/csv", "*/*")) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.export_csv)) }, leadingIcon = { Icon(Icons.Filled.FileUpload, null) }, onClick = { menu = false; exportLauncher.launch("songline_${set?.name ?: "set"}.csv") })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.print_pdf)) }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null) }, onClick = { menu = false; vm.exportPdf(ctx, setId, set?.name ?: "set") })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.print_pdf)) }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null) }, onClick = { menu = false; showExport = true })
                         DropdownMenuItem(text = { Text(stringResource(R.string.delete_set)) }, leadingIcon = { Icon(Icons.Filled.Delete, null) }, onClick = { menu = false; confirmDelete = true })
                     }
                 }
@@ -256,8 +329,12 @@ fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit) {
                 }
                 item { Spacer(Modifier.height(8.dp)) }
             }
-            Box(Modifier.padding(16.dp)) {
-                NeonButton(stringResource(R.string.add_card), { adding = true }, Modifier.fillMaxWidth(), height = 56.dp, icon = Icons.Filled.Add, enabled = cards.size < MAX_CARDS_PER_SET)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeonButton(stringResource(R.string.add_card), { adding = true }, Modifier.weight(1f), height = 56.dp, icon = Icons.Filled.Add, enabled = cards.size < MAX_CARDS_PER_SET, fontSize = 13)
+                    NeonButton(stringResource(R.string.import_link), { showLink = true }, Modifier.weight(1f), height = 56.dp, icon = Icons.Filled.Link, enabled = cards.size < MAX_CARDS_PER_SET, fontSize = 13)
+                }
+                NeonButton(stringResource(R.string.export_print), { showExport = true }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 52.dp, icon = Icons.Filled.Print, enabled = cards.isNotEmpty(), fontSize = 15)
             }
         }
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp))
@@ -267,6 +344,21 @@ fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit) {
         CardEditorDialog(vm, setId, editing, onDismiss = { adding = false; editing = null })
     }
     qrCard?.let { QrDialog(it, onDismiss = { qrCard = null }) }
+    if (showLink) LinkImportDialog(vm, setId, onDismiss = { showLink = false })
+    if (showExport) {
+        val name = set?.name ?: "set"
+        SongDialog(onDismiss = { showExport = false }, title = stringResource(R.string.export_title), dismissText = stringResource(R.string.close)) {
+            Text(stringResource(R.string.export_hint), fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+            NeonButton(stringResource(R.string.print_now), { showExport = false; vm.buildPdf(ctx, setId, name) { f -> PdfPrint.print(ctx, f, "Songline $name") } }, Modifier.fillMaxWidth(), height = 52.dp, icon = Icons.Filled.Print, fontSize = 15)
+            Spacer(Modifier.height(8.dp))
+            NeonButton(stringResource(R.string.pdf_share), { showExport = false; vm.buildPdf(ctx, setId, name) { f -> Share.file(ctx, f, "application/pdf") } }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 50.dp, icon = Icons.Filled.Share, fontSize = 14)
+            Spacer(Modifier.height(8.dp))
+            NeonButton(stringResource(R.string.pdf_save), { showExport = false; vm.buildPdf(ctx, setId, name) { f -> pendingPdf = f; savePdfLauncher.launch("songline_$name.pdf") } }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 50.dp, icon = Icons.Filled.Save, fontSize = 14)
+            Spacer(Modifier.height(8.dp))
+            NeonButton(stringResource(R.string.export_csv), { showExport = false; exportLauncher.launch("songline_$name.csv") }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 50.dp, icon = Icons.Filled.FileUpload, fontSize = 14)
+        }
+    }
     if (rename) NameDialog(stringResource(R.string.rename), set?.name.orEmpty(), { rename = false }) { vm.renameSet(setId, it) }
     if (confirmDelete) SongDialog({ confirmDelete = false }, stringResource(R.string.delete_set), stringResource(R.string.delete), { vm.deleteSet(setId); confirmDelete = false; onBack() }, stringResource(R.string.cancel)) {
         Text(stringResource(R.string.delete_set_confirm, set?.name.orEmpty()))
@@ -374,5 +466,54 @@ fun QrDialog(card: CustomCardEntity, onDismiss: () -> Unit) {
         Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)))
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.qr_hint, card.id), fontSize = 12.sp)
+    }
+}
+
+@Composable
+fun LinkImportDialog(vm: CardsViewModel, setId: String?, onDismiss: () -> Unit, onDone: (String) -> Unit = {}) {
+    val t = LocalSongTheme.current
+    val ctx = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var link by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+    var success by remember { mutableStateOf(false) }
+
+    SongDialog(
+        onDismiss = onDismiss,
+        title = stringResource(if (setId == null) R.string.set_from_link else R.string.link_import_title),
+        confirmText = stringResource(R.string.import_now),
+        onConfirm = {
+            if (!busy && link.isNotBlank()) {
+                message = null
+                vm.importLink(link, setId) { r ->
+                    success = r is LinkImportResult.Done
+                    message = when (r) {
+                        is LinkImportResult.Done -> {
+                            if (setId == null) onDone(r.setId)
+                            ctx.getString(R.string.link_result, r.added, r.skipped) +
+                                (if (r.limit) " (max. $MAX_CARDS_PER_SET)" else "") + "\n" + ctx.getString(R.string.link_year_note)
+                        }
+                        LinkImportResult.BadLink -> ctx.getString(R.string.err_link_unknown)
+                        LinkImportResult.Forbidden -> ctx.getString(R.string.err_playlist_forbidden)
+                        LinkImportResult.NeedLogin -> ctx.getString(R.string.err_spotify_login)
+                        is LinkImportResult.Error -> ctx.getString(R.string.err_network, r.message)
+                    }
+                }
+            }
+        },
+        dismissText = stringResource(R.string.close),
+    ) {
+        Text(stringResource(R.string.link_import_hint), fontSize = 13.sp)
+        Spacer(Modifier.height(10.dp))
+        SongField(link, { link = it; message = null }, stringResource(R.string.spotify_link), trailing = {
+            IconButton(onClick = { clipboard.getText()?.text?.let { link = it.trim(); message = null } }) {
+                Icon(Icons.Filled.ContentPaste, null, tint = t.neonC)
+            }
+        })
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp), color = t.neonC)
+        message?.let {
+            Text(it, color = if (success) t.neonC else t.accentC, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+        }
     }
 }

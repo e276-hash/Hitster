@@ -61,6 +61,11 @@ object SpotifyLinks {
     private val idRegex = Regex("""(?:track[/:])([A-Za-z0-9]{22})""")
     private val rawId = Regex("""^[A-Za-z0-9]{22}$""")
 
+    private val playlistRegex = Regex("""playlist[/:]([A-Za-z0-9]{22})""")
+
+    /** Accepts open.spotify.com/playlist/… (also with /intl-xx/ prefix and ?si=…) or spotify:playlist:… */
+    fun extractPlaylistId(input: String): String? = playlistRegex.find(input.trim())?.groupValues?.get(1)
+
     /** Accepts open.spotify.com/track/…, spotify:track:… or a bare 22-char track id. */
     fun extractTrackId(input: String): String? {
         val s = input.trim()
