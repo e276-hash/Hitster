@@ -45,6 +45,7 @@ import app.songline.data.settings.AppSettings
 import app.songline.game.*
 import app.songline.theme.LocalSongTheme
 import app.songline.ui.components.*
+import app.songline.ui.settings.EditionPickerDialog
 import kotlinx.coroutines.flow.collect
 import kotlin.math.PI
 import kotlin.math.abs
@@ -57,6 +58,7 @@ fun GameScreen(vm: GameViewModel, container: AppContainer, onExit: () -> Unit, o
     val settings by container.settingsRepo.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     var scanner by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
+    var pickerNumber by remember { mutableStateOf<Int?>(null) }
 
     // game state was cleared (e.g. process restart) -> nothing to show
     LaunchedEffect(st.active) { if (!st.active && !scanner) onExit() }
@@ -83,8 +85,8 @@ fun GameScreen(vm: GameViewModel, container: AppContainer, onExit: () -> Unit, o
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (st.phase) {
                         Phase.SCAN -> ScanPhase(st, vm, onScan = { scanner = true })
-                        Phase.PLACE -> PlacePhase(st, vm, settings)
-                        Phase.REVEAL -> RevealPhase(st, vm)
+                        Phase.PLACE -> PlacePhase(st, vm, settings, onWrongSong = { pickerNumber = it })
+                        Phase.REVEAL -> RevealPhase(st, vm, onWrongSong = { pickerNumber = it })
                         Phase.FINISHED -> Unit
                     }
                     if (st.loading) LoadingOverlay()
@@ -95,10 +97,15 @@ fun GameScreen(vm: GameViewModel, container: AppContainer, onExit: () -> Unit, o
 
     st.error?.let { reason ->
         val needsSettings = reason == FailReason.NEEDS_SPOTIFY_LOGIN || reason == FailReason.NEEDS_CLIENT_ID
+        val needsEdition = reason == FailReason.EDITION_REQUIRED
         SongDialog(
             onDismiss = { vm.dismissError() }, title = stringResource(R.string.scan_failed),
-            confirmText = if (needsSettings) stringResource(R.string.open_settings) else stringResource(R.string.try_again),
-            onConfirm = { vm.dismissError(); if (needsSettings) onOpenSettings() else scanner = true },
+            confirmText = if (needsEdition) stringResource(R.string.choose_edition) else if (needsSettings) stringResource(R.string.open_settings) else stringResource(R.string.try_again),
+            onConfirm = {
+                val n = st.errorDetail?.toIntOrNull()
+                vm.dismissError()
+                if (needsEdition) pickerNumber = n else if (needsSettings) onOpenSettings() else scanner = true
+            },
             dismissText = stringResource(R.string.close),
         ) {
             Text(
@@ -113,11 +120,18 @@ fun GameScreen(vm: GameViewModel, container: AppContainer, onExit: () -> Unit, o
                         FailReason.DB_UNAVAILABLE -> R.string.err_db_unavailable
                         FailReason.DUPLICATE -> R.string.err_duplicate
                         FailReason.NO_CARDS_LEFT -> R.string.err_no_cards_left
+                        FailReason.EDITION_REQUIRED -> R.string.err_edition_required
                     },
                 ),
             )
             if (!st.errorDetail.isNullOrBlank()) Text(st.errorDetail.orEmpty(), color = LocalSongTheme.current.textSecondaryC, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         }
+    }
+    pickerNumber?.let { n ->
+        EditionPickerDialog(container, n, onDismiss = { pickerNumber = null }, onPicked = { picked ->
+            pickerNumber = null
+            if (st.current != null) vm.reresolveCurrent() else if (picked != null) vm.onManual(picked, null)
+        })
     }
     if (confirmExit) SongDialog(
         { confirmExit = false }, stringResource(R.string.quit_game), stringResource(R.string.quit), { confirmExit = false; onExit() }, stringResource(R.string.cancel),
@@ -223,7 +237,7 @@ private fun ScanPhase(st: GameUiState, vm: GameViewModel, onScan: () -> Unit) {
 // ============================================================================ PLACE
 
 @Composable
-private fun PlacePhase(st: GameUiState, vm: GameViewModel, settings: AppSettings) {
+private fun PlacePhase(st: GameUiState, vm: GameViewModel, settings: AppSettings, onWrongSong: (Int) -> Unit) {
     val t = LocalSongTheme.current
     val ctx = LocalContext.current
     val player = st.player ?: return
@@ -258,6 +272,10 @@ private fun PlacePhase(st: GameUiState, vm: GameViewModel, settings: AppSettings
         if (st.config?.tokensEnabled == true) {
             Spacer(Modifier.height(10.dp))
             NeonButton(stringResource(R.string.skip_song), { vm.skipSong() }, Modifier.fillMaxWidth().padding(horizontal = 4.dp), ButtonStyle.OUTLINE, 50.dp, enabled = player.tokens >= 1, icon = Icons.Filled.SkipNext, fontSize = 14)
+        }
+        if (card.source == CardSource.ORIGINAL) {
+            Spacer(Modifier.height(10.dp))
+            NeonButton(stringResource(R.string.wrong_song), { card.key.substringAfterLast(':').toIntOrNull()?.let(onWrongSong) }, Modifier.fillMaxWidth().padding(horizontal = 4.dp), ButtonStyle.OUTLINE, 46.dp, icon = Icons.Filled.SwapHoriz, fontSize = 13)
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -317,7 +335,7 @@ private fun PlayerBar(st: GameUiState, vm: GameViewModel) {
 }
 
 @Composable
-private fun Equalizer(active: Boolean, modifier: Modifier = Modifier) {
+internal fun Equalizer(active: Boolean, modifier: Modifier = Modifier) {
     val t = LocalSongTheme.current
     val tr = rememberInfiniteTransition(label = "eq")
     val ph by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "eqPh")
@@ -340,7 +358,7 @@ private fun Equalizer(active: Boolean, modifier: Modifier = Modifier) {
 // ============================================================================ REVEAL
 
 @Composable
-private fun RevealPhase(st: GameUiState, vm: GameViewModel) {
+private fun RevealPhase(st: GameUiState, vm: GameViewModel, onWrongSong: (Int) -> Unit) {
     val t = LocalSongTheme.current
     val player = st.player ?: return
     val card = st.current ?: return
@@ -381,6 +399,10 @@ private fun RevealPhase(st: GameUiState, vm: GameViewModel) {
                     )
                 }
                 NeonButton(stringResource(R.string.fix_year), { yearDialog = true }, Modifier.weight(1f), ButtonStyle.OUTLINE, 52.dp, icon = Icons.Filled.Edit, fontSize = 11)
+            }
+            if (card.source == CardSource.ORIGINAL) {
+                Spacer(Modifier.height(8.dp))
+                NeonButton(stringResource(R.string.wrong_song), { card.key.substringAfterLast(':').toIntOrNull()?.let(onWrongSong) }, Modifier.fillMaxWidth().padding(horizontal = 4.dp), ButtonStyle.OUTLINE, 46.dp, icon = Icons.Filled.SwapHoriz, fontSize = 13)
             }
             Spacer(Modifier.height(10.dp))
             NeonButton(stringResource(R.string.next), { vm.next() }, Modifier.fillMaxWidth().padding(horizontal = 4.dp), height = 62.dp, icon = Icons.Filled.ArrowForward)

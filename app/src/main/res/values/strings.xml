@@ -3,6 +3,7 @@
     <string name="about">Info</string>
     <string name="about_text">SONGLINE ist ein unabhängiges Fan-Projekt und steht in keiner Verbindung zu HITSTER, Jumbo oder Spotify. Genannte Marken gehören ihren jeweiligen Inhabern. Die App liest nur die öffentlich verfügbare Kartendatenbank, um Kartennummern Spotify-Titeln zuzuordnen.</string>
     <string name="add_card">Karte hinzufügen</string>
+    <string name="all_languages">Alle Sprachen</string>
     <string name="animations">Animationen</string>
     <string name="animations_sub">Bewegte Hintergründe, Kartenanimationen und Effekte in der ganzen App.</string>
     <string name="animations_theme_sub">Animationen für dieses Theme aktivieren.</string>
@@ -49,6 +50,7 @@
     <string name="cards_count">%1$d / %2$d Karten</string>
     <string name="cards_n">%1$d Karten</string>
     <string name="check_answer">Antwort prüfen</string>
+    <string name="choose_edition">Edition wählen</string>
     <string name="close">Schließen</string>
     <string name="colors">Farben</string>
     <string name="connect_spotify">Mit Spotify verbinden</string>
@@ -83,6 +85,7 @@
     <string name="err_card_not_found">Diese Karte wurde nicht gefunden. Prüfe die Edition in den Einstellungen oder aktualisiere die Kartendatenbank.</string>
     <string name="err_db_unavailable">Die Original-Kartendatenbank ist nicht verfügbar. Prüfe die Internetverbindung und aktualisiere sie in den Einstellungen.</string>
     <string name="err_duplicate">Diese Karte wurde in diesem Spiel schon gespielt.</string>
+    <string name="err_edition_required">Für diese Kartennummer gibt es mehrere Editionen mit unterschiedlichen Songs. Wähle einmalig die Edition deiner Spielbox.</string>
     <string name="err_generic">Unbekannter Fehler.</string>
     <string name="err_link_unknown">Das ist kein gültiger Spotify-Link zu einem Song oder einer Playlist.</string>
     <string name="err_needs_client_id">Für Original-Karten wird die Spotify-Client-ID benötigt. Trage sie in den Einstellungen ein.</string>
@@ -102,6 +105,7 @@
     <string name="export_hint">Druckbogen: 3×4 Karten (6×6 cm) pro Seite, Vorder- und Rückseiten abwechselnd. Beim beidseitigen Druck „An der langen Kante wenden“ wählen.</string>
     <string name="export_print">Drucken / PDF</string>
     <string name="export_title">Karten exportieren</string>
+    <string name="find_edition">Edition per Karte bestimmen</string>
     <string name="fix_year">Jahr korrigieren</string>
     <string name="fix_year_hint">Das Jahr kommt vom Album und kann bei Compilations oder Neuauflagen abweichen. Die Korrektur wird gespeichert.</string>
     <string name="flip_phone">Telefon umdrehen</string>
@@ -117,15 +121,19 @@
     <string name="fx_stars">Sterne</string>
     <string name="game_mode_playback">Wiedergabemodus</string>
     <string name="game_rules">Spielregeln</string>
+    <string name="game_type">Spielart</string>
     <string name="glow_strength">Glow-Stärke</string>
     <string name="grad_diagonal">Diagonal</string>
     <string name="grad_radial">Radial</string>
     <string name="grad_vertical">Vertikal</string>
     <string name="grant_camera">Kamera erlauben</string>
+    <string name="hide_song">Verbergen</string>
     <string name="import_backup">Backup importieren</string>
     <string name="import_csv">CSV importieren</string>
     <string name="import_link">Link importieren</string>
     <string name="import_now">Importieren</string>
+    <string name="jukebox_ready">Scanne eine Karte. Der Song startet sofort, angezeigt wird nichts.</string>
+    <string name="jukebox_title">Nur abspielen</string>
     <string name="language">Sprache</string>
     <string name="link_import_hint">Füge den Link zu einem Song oder einer ganzen Playlist ein. Titel, Interpret, Jahr und Cover werden automatisch übernommen (max. 500 Karten je Set).</string>
     <string name="link_import_title">Spotify-Link importieren</string>
@@ -146,6 +154,8 @@
     <string name="new_game">Neues Spiel</string>
     <string name="new_set">Neues Kartenset</string>
     <string name="next">Weiter</string>
+    <string name="next_scan">Nächste Karte scannen</string>
+    <string name="no_candidates">Keine Edition mit dieser Nummer gefunden.</string>
     <string name="no_cards">Noch keine Karten. Füge Karten hinzu oder importiere eine CSV-Datei.</string>
     <string name="no_custom_themes">Noch keine eigenen Themes gespeichert.</string>
     <string name="no_sets">Noch keine eigenen Kartensets.</string>
@@ -168,6 +178,8 @@
     <string name="pdf_save">PDF speichern</string>
     <string name="pdf_saved">PDF gespeichert.</string>
     <string name="pdf_share">PDF teilen</string>
+    <string name="pick_edition_hint">Dieselbe Kartennummer gibt es in mehreren Editionen mit verschiedenen Songs. Gib die Nummer einer Karte ein (steht klein auf der Rückseite) und tippe die Zeile an, die zu Titel und Interpret deiner Karte passt. Das gilt dann für alle weiteren Scans.</string>
+    <string name="pick_edition_title">Edition bestimmen</string>
     <string name="place_hint">Wo gehört der Song in deinen Zeitstrahl? Tippe auf ein +.</string>
     <string name="play_now">Jetzt spielen</string>
     <string name="player_count">Spieleranzahl</string>
@@ -195,6 +207,7 @@
     <string name="result_correct">Richtig platziert!</string>
     <string name="result_start">Deine Startkarte</string>
     <string name="result_wrong">Leider falsch!</string>
+    <string name="reveal_song">Auflösen</string>
     <string name="rules_text">Ablauf: Karte scannen, Song hören, Karte an der richtigen Stelle im Zeitstrahl platzieren. Gleiche Jahre dürfen vor oder hinter einer Karte liegen. Richtig = Karte behalten, falsch = Karte wird abgelegt. Token: +1 für Titel &amp; Interpret, 1 Token = Song überspringen, 3 Token = Karte kaufen.</string>
     <string name="save">Speichern</string>
     <string name="save_as_new">Neu speichern</string>
@@ -204,6 +217,7 @@
     <string name="scan_failed">Scan fehlgeschlagen</string>
     <string name="scan_hint">Halte die Kamera auf den QR-Code der Karte.</string>
     <string name="scan_start_hint">Jeder Spieler bekommt eine Startkarte. Scanne eine Karte für diesen Spieler.</string>
+    <string name="search">Suchen</string>
     <string name="search_cards">Karten suchen</string>
     <string name="select_mode">Spielmodus</string>
     <string name="service_info">Aktuell wird nur Spotify unterstützt. Weitere Streaming-Dienste sind noch nicht umgesetzt.</string>
@@ -226,6 +240,7 @@
     <string name="spotify_setup_title">Einrichtung</string>
     <string name="start_card_for">STARTKARTE FÜR</string>
     <string name="start_game">Spiel starten</string>
+    <string name="start_jukebox">Abspielen starten</string>
     <string name="start_spotify">Spotify starten</string>
     <string name="start_tokens">Start-Token</string>
     <string name="streaming_service">Streaming-Dienst</string>
@@ -239,6 +254,10 @@
     <string name="transparency">Transparenz</string>
     <string name="try_again">Erneut scannen</string>
     <string name="turn_of">AM ZUG</string>
+    <string name="type_jukebox">Nur Songs abspielen</string>
+    <string name="type_jukebox_sub">Wie in der Original-App: Karte scannen, Song hören. Kein Zeitstrahl, keine Punkte.</string>
+    <string name="type_timeline">Zeitstrahl-Spiel</string>
+    <string name="type_timeline_sub">Karten sammeln und im Zeitstrahl platzieren, mit Punkten und Siegern.</string>
     <string name="use_flip">„Telefon umdrehen“ verwenden</string>
     <string name="use_flip_sub">Nach dem Scan legst du das Telefon mit dem Display nach unten, bis du den Song gehört hast. So bleibt alles geheim.</string>
     <string name="use_gradient">Hintergrundverlauf verwenden</string>
@@ -246,6 +265,7 @@
     <string name="use_tokens_sub">Token erlauben Überspringen und Kartenkauf.</string>
     <string name="vibrate_on_scan">Vibration beim Scannen</string>
     <string name="winner">SIEGER</string>
+    <string name="wrong_song">Falscher Song? Edition wählen</string>
     <string name="year_guess_exact">Dein Tipp %1$s: exakt!</string>
     <string name="year_guess_off">Dein Tipp: %1$s</string>
     <string name="year_hint">Hinweis: Das Jahr der Spotify-Suche ist das Albumjahr – bitte prüfen.</string>

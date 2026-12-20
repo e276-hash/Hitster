@@ -52,17 +52,18 @@ object PdfExporter {
                         bmp.recycle()
                     } else {
                         val cx = x + CELL / 2f
-                        var ty = y + 34f
-                        for (l in wrap(card.title, titleP, CELL - 20f, 3)) {
+                        var ty = y + 28f
+                        for (l in wrap(card.title, titleP, CELL - 20f, 2)) {
                             c.drawText(l, cx, ty, titleP)
-                            ty += 15f
+                            ty += 14f
                         }
-                        ty += 4f
-                        for (l in wrap(card.artist, artistP, CELL - 20f, 2)) {
+                        ty += 3f
+                        for (l in wrap(card.artist, artistP, CELL - 20f, 1)) {
                             c.drawText(l, cx, ty, artistP)
                             ty += 13f
                         }
-                        c.drawText(card.year.toString(), cx, y + CELL - 28f, yearP)
+                        // year: vertically centered on the card
+                        c.drawText(card.year.toString(), cx, y + CELL / 2f + 14f, yearP)
                     }
                 }
                 doc.finishPage(page)

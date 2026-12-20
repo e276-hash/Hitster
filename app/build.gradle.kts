@@ -13,16 +13,29 @@ android {
         applicationId = "app.songline.party"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        // grows with every CI run so a newer APK can always update the installed one
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+    }
+
+    // One fixed key for every build: without it GitHub signs each APK with a new random key and
+    // Android refuses to update the installed app ("App not installed").
+    signingConfigs {
+        create("shared") {
+            storeFile = file("songline-debug.keystore")
+            storePassword = "songline123"
+            keyAlias = "songline"
+            keyPassword = "songline123"
+        }
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix = ""
+            signingConfig = signingConfigs.getByName("shared")
             isDebuggable = true
         }
         release {
+            signingConfig = signingConfigs.getByName("shared")
             isMinifyEnabled = false
         }
     }

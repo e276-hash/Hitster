@@ -24,6 +24,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.songline.R
+import app.songline.SonglineApp
 import app.songline.core.AppContainer
 import app.songline.data.settings.AppSettings
 import app.songline.data.settings.GameMode
@@ -122,6 +123,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenDesign: () -> Unit) {
     val msg by vm.message.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     var showServiceInfo by remember { mutableStateOf(false) }
+    var showPicker by remember { mutableStateOf(false) }
     var editionMenu by remember { mutableStateOf(false) }
     var langMenu by remember { mutableStateOf(false) }
     var clientId by remember(s.spotifyClientId) { mutableStateOf(s.spotifyClientId) }
@@ -222,6 +224,8 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenDesign: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                NeonButton(stringResource(R.string.find_edition), { showPicker = true }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 52.dp, icon = Icons.Filled.Search, fontSize = 14)
+                Spacer(Modifier.height(10.dp))
                 SettingRow(stringResource(R.string.design), stringResource(R.string.design_sub), { Icon(Icons.Filled.Palette, null, tint = t.neonC) }, onClick = onOpenDesign)
                 Spacer(Modifier.height(10.dp))
                 SettingRow(stringResource(R.string.animations), stringResource(R.string.animations_sub), { SongSwitch(s.animations) { v -> vm.update { it.copy(animations = v) } } })
@@ -289,6 +293,9 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenDesign: () -> Unit) {
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp))
     }
 
+    if (showPicker) {
+        EditionPickerDialog((ctx.applicationContext as SonglineApp).container, null, onDismiss = { showPicker = false }, onPicked = { showPicker = false })
+    }
     if (showServiceInfo) {
         SongDialog(
             onDismiss = { showServiceInfo = false }, title = stringResource(R.string.switch_service),

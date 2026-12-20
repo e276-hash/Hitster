@@ -3,6 +3,7 @@
     <string name="about">About</string>
     <string name="about_text">SONGLINE is an independent fan project and is not affiliated with HITSTER, Jumbo or Spotify. Trademarks belong to their respective owners. The app only reads the publicly available card database to map card numbers to Spotify tracks.</string>
     <string name="add_card">Add card</string>
+    <string name="all_languages">All languages</string>
     <string name="animations">Animations</string>
     <string name="animations_sub">Animated backgrounds, card animations and effects across the app.</string>
     <string name="animations_theme_sub">Enable animations for this theme.</string>
@@ -49,6 +50,7 @@
     <string name="cards_count">%1$d / %2$d cards</string>
     <string name="cards_n">%1$d cards</string>
     <string name="check_answer">Check answer</string>
+    <string name="choose_edition">Choose edition</string>
     <string name="close">Close</string>
     <string name="colors">Colors</string>
     <string name="connect_spotify">Connect to Spotify</string>
@@ -83,6 +85,7 @@
     <string name="err_card_not_found">This card was not found. Check the edition in settings or update the card database.</string>
     <string name="err_db_unavailable">The original card database is unavailable. Check your connection and update it in settings.</string>
     <string name="err_duplicate">This card was already played in this game.</string>
+    <string name="err_edition_required">This card number exists in several editions with different songs. Choose your game box\'s edition once.</string>
     <string name="err_generic">Unknown error.</string>
     <string name="err_link_unknown">This is not a valid Spotify link to a song or playlist.</string>
     <string name="err_needs_client_id">Original cards need your Spotify Client ID. Enter it in settings.</string>
@@ -102,6 +105,7 @@
     <string name="export_hint">Print sheet: 3×4 cards (6×6 cm) per page, fronts and backs alternating. For double-sided printing choose “flip on long edge”.</string>
     <string name="export_print">Print / PDF</string>
     <string name="export_title">Export cards</string>
+    <string name="find_edition">Find edition via a card</string>
     <string name="fix_year">Fix year</string>
     <string name="fix_year_hint">The year comes from the album and can differ for compilations or re-releases. Your correction is saved.</string>
     <string name="flip_phone">Flip phone</string>
@@ -117,15 +121,19 @@
     <string name="fx_stars">Stars</string>
     <string name="game_mode_playback">Playback mode</string>
     <string name="game_rules">Game rules</string>
+    <string name="game_type">Game type</string>
     <string name="glow_strength">Glow strength</string>
     <string name="grad_diagonal">Diagonal</string>
     <string name="grad_radial">Radial</string>
     <string name="grad_vertical">Vertical</string>
     <string name="grant_camera">Allow camera</string>
+    <string name="hide_song">Hide</string>
     <string name="import_backup">Import backup</string>
     <string name="import_csv">Import CSV</string>
     <string name="import_link">Import link</string>
     <string name="import_now">Import</string>
+    <string name="jukebox_ready">Scan a card. The song starts right away, nothing is shown.</string>
+    <string name="jukebox_title">Play only</string>
     <string name="language">Language</string>
     <string name="link_import_hint">Paste the link to a song or a whole playlist. Title, artist, year and cover are imported automatically (max. 500 cards per set).</string>
     <string name="link_import_title">Import Spotify link</string>
@@ -146,6 +154,8 @@
     <string name="new_game">New game</string>
     <string name="new_set">New card set</string>
     <string name="next">Next</string>
+    <string name="next_scan">Scan next card</string>
+    <string name="no_candidates">No edition with this number found.</string>
     <string name="no_cards">No cards yet. Add cards or import a CSV file.</string>
     <string name="no_custom_themes">No custom themes saved yet.</string>
     <string name="no_sets">No custom card sets yet.</string>
@@ -168,6 +178,8 @@
     <string name="pdf_save">Save PDF</string>
     <string name="pdf_saved">PDF saved.</string>
     <string name="pdf_share">Share PDF</string>
+    <string name="pick_edition_hint">The same card number exists in several editions with different songs. Enter a card\'s number (printed small on the back) and tap the row that matches the title and artist on your card. This is then used for all further scans.</string>
+    <string name="pick_edition_title">Find your edition</string>
     <string name="place_hint">Where does the song belong on your timeline? Tap a +.</string>
     <string name="play_now">Play now</string>
     <string name="player_count">Number of players</string>
@@ -195,6 +207,7 @@
     <string name="result_correct">Placed correctly!</string>
     <string name="result_start">Your start card</string>
     <string name="result_wrong">Wrong, sorry!</string>
+    <string name="reveal_song">Reveal</string>
     <string name="rules_text">Flow: scan a card, listen, place it correctly on your timeline. Equal years may sit on either side of a card. Correct = keep the card, wrong = it is discarded. Tokens: +1 for title &amp; artist, 1 token = skip song, 3 tokens = buy a card.</string>
     <string name="save">Save</string>
     <string name="save_as_new">Save as new</string>
@@ -204,6 +217,7 @@
     <string name="scan_failed">Scan failed</string>
     <string name="scan_hint">Point the camera at the card\'s QR code.</string>
     <string name="scan_start_hint">Every player gets a start card. Scan one card for this player.</string>
+    <string name="search">Search</string>
     <string name="search_cards">Search cards</string>
     <string name="select_mode">Game mode</string>
     <string name="service_info">Only Spotify is supported right now. Other streaming services are not implemented yet.</string>
@@ -226,6 +240,7 @@
     <string name="spotify_setup_title">Setup</string>
     <string name="start_card_for">START CARD FOR</string>
     <string name="start_game">Start game</string>
+    <string name="start_jukebox">Start playing</string>
     <string name="start_spotify">Start Spotify</string>
     <string name="start_tokens">Starting tokens</string>
     <string name="streaming_service">Streaming service</string>
@@ -239,6 +254,10 @@
     <string name="transparency">Transparency</string>
     <string name="try_again">Scan again</string>
     <string name="turn_of">TURN OF</string>
+    <string name="type_jukebox">Just play songs</string>
+    <string name="type_jukebox_sub">Like the original app: scan a card, hear the song. No timeline, no points.</string>
+    <string name="type_timeline">Timeline game</string>
+    <string name="type_timeline_sub">Collect cards and place them on your timeline, with points and winners.</string>
     <string name="use_flip">Use “flip phone”</string>
     <string name="use_flip_sub">After scanning, lay the phone face down until you\'ve heard the song. Keeps everything secret.</string>
     <string name="use_gradient">Use background gradient</string>
@@ -246,6 +265,7 @@
     <string name="use_tokens_sub">Tokens allow skipping and buying cards.</string>
     <string name="vibrate_on_scan">Vibrate on scan</string>
     <string name="winner">WINNER</string>
+    <string name="wrong_song">Wrong song? Choose edition</string>
     <string name="year_guess_exact">Your guess %1$s: exact!</string>
     <string name="year_guess_off">Your guess: %1$s</string>
     <string name="year_hint">Note: the year from Spotify is the album year – please verify.</string>

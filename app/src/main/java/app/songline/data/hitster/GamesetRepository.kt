@@ -172,33 +172,44 @@ class GamesetRepository(
         "hu" to listOf("hungary", "hungarian"),
     )
 
+    fun matchesLanguage(e: Edition, lang: String?): Boolean {
+        val l = lang?.lowercase()?.take(2) ?: return false
+        val words = languageWords[l] ?: return false
+        val hay = (e.language + " " + e.name).lowercase()
+        return words.any { hay.contains(it) }
+    }
+
+    /** All editions that contain this card number (the same number exists in many editions with different songs). */
+    fun candidates(number: Int): List<Edition> = editionList.filter { it.tracks.containsKey(number) }
+
     /**
-     * Picks the edition for a scanned card. The card number alone is NOT unique across editions,
-     * so: explicit SKU in the QR > user's preferred edition > language heuristic > "Original" edition.
+     * Picks the edition for a scanned card. The card number alone is NOT unique across editions:
+     * explicit SKU in the QR > the edition the user chose > language filter. If several editions of the
+     * language still disagree about the song, the result is [Lookup.Ambiguous] and the user must choose once.
      */
-    fun lookup(number: Int, skuHint: String?, langHint: String?, preferredSku: String?): OriginalHit? {
+    fun lookup(number: Int, skuHint: String?, langHint: String?, preferredSku: String?): Lookup {
         val all = editionList
         if (skuHint != null) {
-            all.firstOrNull { it.sku.equals(skuHint, true) }?.tracks?.get(number)?.let {
-                return OriginalHit(all.first { e -> e.sku.equals(skuHint, true) }, number, it)
-            }
+            val e = all.firstOrNull { it.sku.equals(skuHint, true) }
+            val id = e?.tracks?.get(number)
+            if (e != null && id != null) return Lookup.Hit(OriginalHit(e, number, id))
         }
         if (!preferredSku.isNullOrBlank()) {
             val e = all.firstOrNull { it.sku.equals(preferredSku, true) }
             val id = e?.tracks?.get(number)
-            if (e != null && id != null) return OriginalHit(e, number, id)
+            if (e != null && id != null) return Lookup.Hit(OriginalHit(e, number, id))
         }
-        val candidates = all.filter { it.tracks.containsKey(number) }
-        if (candidates.isEmpty()) return null
-        val lang = langHint?.lowercase()?.take(2)
-        val words = lang?.let { languageWords[it] }.orEmpty()
-        val byLang = if (words.isEmpty()) emptyList() else candidates.filter { e ->
-            val hay = (e.language + " " + e.name).lowercase()
-            words.any { hay.contains(it) }
-        }
-        val pool = byLang.ifEmpty { candidates }
-        val best = pool.firstOrNull { it.name.contains("Original", true) && !it.name.contains("Bingo", true) }
-            ?: pool.first()
-        return OriginalHit(best, number, best.tracks.getValue(number))
+        val candidates = candidates(number)
+        if (candidates.isEmpty()) return Lookup.NotFound
+        val pool = candidates.filter { matchesLanguage(it, langHint) }.ifEmpty { candidates }
+        val ids = pool.map { it.tracks.getValue(number) }.distinct()
+        if (ids.size == 1) return Lookup.Hit(OriginalHit(pool.first(), number, ids.first()))
+        return Lookup.Ambiguous(pool)
     }
+}
+
+sealed interface Lookup {
+    data class Hit(val hit: OriginalHit) : Lookup
+    data class Ambiguous(val candidates: List<Edition>) : Lookup
+    object NotFound : Lookup
 }

@@ -5,6 +5,7 @@ import app.songline.data.cards.QrCodes
 import app.songline.data.cards.QrPayload
 import app.songline.data.db.CustomCardEntity
 import app.songline.data.hitster.GamesetRepository
+import app.songline.data.hitster.Lookup
 import app.songline.data.settings.SettingsRepository
 import app.songline.data.spotify.ApiResult
 import app.songline.data.spotify.TrackRepository
@@ -45,8 +46,11 @@ class CardResolver(
         gamesets.ensureLoaded()
         if (gamesets.editions.isEmpty()) return Resolution.Fail(FailReason.DB_UNAVAILABLE, gamesets.status.value.error)
         val preferred = settings.settings.first().originalEditionSku
-        val hit = gamesets.lookup(number, sku, lang, preferred)
-            ?: return Resolution.Fail(FailReason.CARD_NOT_FOUND, number.toString())
+        val hit = when (val l = gamesets.lookup(number, sku, lang, preferred)) {
+            is Lookup.Hit -> l.hit
+            is Lookup.Ambiguous -> return Resolution.Fail(FailReason.EDITION_REQUIRED, number.toString())
+            Lookup.NotFound -> return Resolution.Fail(FailReason.CARD_NOT_FOUND, number.toString())
+        }
         return when (val r = tracks.get(hit.spotifyId)) {
             is ApiResult.Ok -> {
                 val t = r.value

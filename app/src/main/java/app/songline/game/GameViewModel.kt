@@ -119,6 +119,23 @@ class GameViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
+    /** After the user picked another edition: look the current original card up again. */
+    fun reresolveCurrent() {
+        val card = _state.value.current ?: return
+        if (card.source != CardSource.ORIGINAL) return
+        val number = card.key.substringAfterLast(':').toIntOrNull() ?: return
+        _state.update { it.copy(loading = true) }
+        viewModelScope.launch {
+            when (val r = c.resolver.resolveOriginal(number)) {
+                is Resolution.Ok -> {
+                    _state.update { it.copy(loading = false, current = r.card, usedKeys = it.usedKeys - card.key + r.card.key) }
+                    if (_state.value.phase == Phase.PLACE) startPlayback(r.card)
+                }
+                is Resolution.Fail -> _state.update { it.copy(loading = false, error = r.reason, errorDetail = r.detail) }
+            }
+        }
+    }
+
     fun dismissError() = _state.update { it.copy(error = null, errorDetail = null) }
 
     // ---------------------------------------------------------------- turn actions

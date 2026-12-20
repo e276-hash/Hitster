@@ -33,6 +33,8 @@ import app.songline.ui.components.SongNavBar
 import app.songline.ui.design.DesignStudioScreen
 import app.songline.ui.design.DesignViewModel
 import app.songline.ui.game.GameScreen
+import app.songline.ui.game.JukeboxScreen
+import app.songline.ui.game.JukeboxViewModel
 import app.songline.ui.game.GameSetupScreen
 import app.songline.ui.home.HomeScreen
 import app.songline.ui.settings.SettingsScreen
@@ -42,6 +44,7 @@ object Routes {
     const val HOME = "home"
     const val SETUP = "setup"
     const val GAME = "game"
+    const val JUKEBOX = "jukebox"
     const val CARDS = "cards"
     const val CARDSET = "cardset/{id}"
     const val DESIGN = "design"
@@ -55,6 +58,7 @@ class VmFactory(private val c: AppContainer) : ViewModelProvider.Factory {
         val vm: ViewModel = when {
             modelClass.isAssignableFrom(GameViewModel::class.java) -> GameViewModel(c)
             modelClass.isAssignableFrom(DesignViewModel::class.java) -> DesignViewModel(c)
+            modelClass.isAssignableFrom(JukeboxViewModel::class.java) -> JukeboxViewModel(c)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(c)
             modelClass.isAssignableFrom(CardsViewModel::class.java) -> CardsViewModel(c)
             else -> error("Unknown ViewModel $modelClass")
@@ -71,6 +75,7 @@ fun AppNav(globalAnimations: Boolean) {
     val activity = ctx as ComponentActivity
     val nav = rememberNavController()
     val gameVm: GameViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
+    val jukeVm: JukeboxViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
     val designVm: DesignViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
     val settingsVm: SettingsViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
     val cardsVm: CardsViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
@@ -105,6 +110,10 @@ fun AppNav(globalAnimations: Boolean) {
                     cardsVm = cardsVm, settingsVm = settingsVm,
                     onBack = { nav.popBackStack() },
                     onOpenSettings = { go(Routes.SETTINGS) },
+                    onStartJukebox = {
+                        jukeVm.reset()
+                        nav.navigate(Routes.JUKEBOX) { popUpTo(Routes.SETUP) { inclusive = true } }
+                    },
                     onStart = { cfg ->
                         gameVm.startGame(cfg)
                         nav.navigate(Routes.GAME) { popUpTo(Routes.SETUP) { inclusive = true } }
@@ -115,6 +124,13 @@ fun AppNav(globalAnimations: Boolean) {
                 GameScreen(
                     vm = gameVm, container = container,
                     onExit = { gameVm.endGame(); nav.popBackStack(Routes.HOME, false) },
+                    onOpenSettings = { go(Routes.SETTINGS) },
+                )
+            }
+            composable(Routes.JUKEBOX) {
+                JukeboxScreen(
+                    vm = jukeVm, container = container,
+                    onExit = { jukeVm.stop(); nav.popBackStack(Routes.HOME, false) },
                     onOpenSettings = { go(Routes.SETTINGS) },
                 )
             }

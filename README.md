@@ -39,6 +39,12 @@ Kartenverwaltung → Set öffnen → **Link importieren** (oder auf der Startsei
 ### Drucken / PDF
 Im Set auf **Drucken / PDF**: direkt drucken (Android-Druckdialog), PDF teilen oder speichern. Layout: A4, 3×4 Karten (6×6 cm), Vorder- und Rückseiten abwechselnd.
 
+### Edition der Originalkarten
+Dieselbe Kartennummer kommt in mehreren Editionen (Boxen) mit unterschiedlichen Songs vor. Die App fragt deshalb einmalig nach der Edition: Beim ersten mehrdeutigen Scan (oder unter *Einstellungen → Edition per Karte bestimmen*) erscheint eine Liste mit Edition und Song je Nummer, du tippst die Zeile an, die zu deiner Karte passt. Bei einem falschen Song hilft „Falscher Song? Edition wählen“.
+
+### Nur abspielen
+*Jetzt spielen → Spielart → Nur Songs abspielen*: Karte scannen, Song läuft, nichts wird angezeigt (optional „Auflösen“). Kein Zeitstrahl, keine Punkte.
+
 ## Spielablauf
 Spieler/Namen/Modus wählen → jeder erhält eine Startkarte → Karte scannen (oder Nummer eingeben / Zufallskarte aus eigenen Sets) → Song hören → im Zeitstrahl platzieren → prüfen → nächster Spieler. Modi: Klassisch, Sprint, Experte. Token: Überspringen (1), Karte kaufen (3), Bonus für Titel & Interpret.
 
@@ -48,3 +54,6 @@ Spieler/Namen/Modus wählen → jeder erhält eine Startkarte → Karte scannen 
 ## Ehrlicher Status
 - Die Code-Basis wurde statisch geprüft (Syntax, Ressourcen, interne Imports), aber **nicht in dieser Umgebung kompiliert** (Android-Maven nicht erreichbar). Der erste CI-Lauf ist der echte Test.
 - Nicht umgesetzt: weitere Streaming-Dienste (nur Spotify), Spotify-App-Remote-SDK, Vorschau-Clips über `preview_url` (von Spotify weitgehend abgeschaltet – „Vorschau“ nutzt stattdessen einen Ausschnitt per Seek + Pause).
+
+## Updates installieren (ohne Deinstallation)
+Alle Builds werden mit demselben, im Projekt abgelegten Schlüssel (`app/songline-debug.keystore`) signiert und die Versionsnummer steigt mit jedem GitHub-Lauf. Dadurch lässt sich eine neue APK über die installierte App installieren. Nur für die **erste** APK mit diesem Schlüssel muss die alte App einmal deinstalliert werden. Vorher unter *Einstellungen → Datensicherung* ein Backup exportieren und danach wieder importieren. Der Schlüssel ist nur für private Debug-Builds gedacht, nicht für den Play Store.
