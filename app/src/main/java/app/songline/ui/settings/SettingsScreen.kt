@@ -113,7 +113,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onOpenDesign: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel, onOpenDesign: () -> Unit, onOpenCardDesigner: () -> Unit) {
     val t = LocalSongTheme.current
     val ctx = LocalContext.current
     val s by vm.settings.collectAsStateWithLifecycle()
@@ -273,6 +273,10 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenDesign: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
                 NeonButton(stringResource(R.string.refresh_db), { vm.refreshDb() }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 52.dp, enabled = !busy, icon = Icons.Filled.Refresh, fontSize = 15)
+
+                // ---------- printed cards
+                SectionLabel(stringResource(R.string.card_designer))
+                SettingRow(stringResource(R.string.card_designer), stringResource(R.string.card_designer_sub), { Icon(Icons.Filled.Brush, null, tint = t.neonC) }, onClick = onOpenCardDesigner)
 
                 // ---------- backup
                 SectionLabel(stringResource(R.string.backup))

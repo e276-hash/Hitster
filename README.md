@@ -57,3 +57,6 @@ Spieler/Namen/Modus wählen → jeder erhält eine Startkarte → Karte scannen 
 
 ## Updates installieren (ohne Deinstallation)
 Alle Builds werden mit demselben, im Projekt abgelegten Schlüssel (`app/songline-debug.keystore`) signiert und die Versionsnummer steigt mit jedem GitHub-Lauf. Dadurch lässt sich eine neue APK über die installierte App installieren. Nur für die **erste** APK mit diesem Schlüssel muss die alte App einmal deinstalliert werden. Vorher unter *Einstellungen → Datensicherung* ein Backup exportieren und danach wieder importieren. Der Schlüssel ist nur für private Debug-Builds gedacht, nicht für den Play Store.
+
+## Karten-Designer (Druckkarten)
+*Einstellungen → Karten-Designer* (oder im Set unter *Drucken / PDF → Kartendesign anpassen*). Gestaltet Vorder- und Rückseite der selbst gedruckten Karten: Größe (50/55/60 mm), Farben, Rahmen, Ecken, Dekoration, QR-Größe und beliebig viele Texte mit Variablen `{title} {artist} {year} {decade} {set} {no} {id} {date}`, jeweils mit Position, Größe, Schrift, Farbe und Ausrichtung. Vorschau und PDF nutzen denselben Zeichencode. Vorlagen: Klassisch, Retro, Minimal, Plakativ. Das Layout wird gespeichert und im Backup mitgesichert.

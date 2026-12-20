@@ -3,35 +3,31 @@ package app.songline.data.cards
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import app.songline.data.db.CustomCardEntity
 import java.io.File
 import kotlin.math.ceil
 
 /**
- * Print sheet: A4, 3 x 4 cards of 6 x 6 cm. Pages alternate front (QR) and back (text),
- * back pages are mirrored so duplex printing ("flip on long edge") lines up.
+ * Print sheet on A4. Card size, colors and the back-side text layout come from the card designer.
+ * Pages alternate front (QR) and back; back pages are mirrored (optional) so duplex printing
+ * ("flip on long edge") lines up.
  */
 object PdfExporter {
     private const val PAGE_W = 595
     private const val PAGE_H = 842
-    private const val COLS = 3
-    private const val ROWS = 4
-    private const val CELL = 170f
+    private const val MARGIN = 28f
 
-    fun export(context: Context, setName: String, cards: List<CustomCardEntity>): File {
+    fun export(context: Context, setName: String, cards: List<CustomCardEntity>, layout: CardLayout): File {
         val doc = PdfDocument()
-        val perPage = COLS * ROWS
+        val cell = CardRenderer.cardPt(layout)
+        val cols = ((PAGE_W - 2 * MARGIN) / cell).toInt().coerceAtLeast(1)
+        val rows = ((PAGE_H - 2 * MARGIN) / cell).toInt().coerceAtLeast(1)
+        val perPage = cols * rows
         val pages = ceil(cards.size / perPage.toDouble()).toInt().coerceAtLeast(1)
-        val left = (PAGE_W - COLS * CELL) / 2f
-        val top = (PAGE_H - ROWS * CELL) / 2f
-        val line = Paint().apply { color = Color.LTGRAY; style = Paint.Style.STROKE; strokeWidth = 0.6f }
-        val titleP = Paint().apply { color = Color.BLACK; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true; textAlign = Paint.Align.CENTER }
-        val artistP = Paint().apply { color = Color.DKGRAY; textSize = 10f; isAntiAlias = true; textAlign = Paint.Align.CENTER }
-        val yearP = Paint().apply { color = Color.BLACK; textSize = 38f; typeface = Typeface.DEFAULT_BOLD; isAntiAlias = true; textAlign = Paint.Align.CENTER }
-        val idP = Paint().apply { color = Color.GRAY; textSize = 7f; isAntiAlias = true; textAlign = Paint.Align.CENTER }
+        val left = (PAGE_W - cols * cell) / 2f
+        val top = (PAGE_H - rows * cell) / 2f
+        val cut = Paint().apply { color = Color.LTGRAY; style = Paint.Style.STROKE; strokeWidth = 0.5f }
         var pageNo = 1
         for (p in 0 until pages) {
             val slice = cards.drop(p * perPage).take(perPage)
@@ -39,32 +35,20 @@ object PdfExporter {
                 val page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNo++).create())
                 val c = page.canvas
                 slice.forEachIndexed { idx, card ->
-                    val row = idx / COLS
-                    var col = idx % COLS
-                    if (back) col = COLS - 1 - col
-                    val x = left + col * CELL
-                    val y = top + row * CELL
-                    c.drawRect(x, y, x + CELL, y + CELL, line)
-                    if (!back) {
-                        val bmp = QrCodes.bitmap(QrCodes.customContent(card.id), 360)
-                        c.drawBitmap(bmp, null, RectF(x + 15f, y + 12f, x + CELL - 15f, y + CELL - 18f), null)
-                        c.drawText(card.id, x + CELL / 2f, y + CELL - 6f, idP)
-                        bmp.recycle()
+                    val row = idx / cols
+                    var col = idx % cols
+                    if (back && layout.mirrorBack) col = cols - 1 - col
+                    val x = left + col * cell
+                    val y = top + row * cell
+                    val data = CardData(card.title, card.artist, card.year, setName, card.id, p * perPage + idx + 1)
+                    if (back) {
+                        CardRenderer.drawBack(c, x, y, cell, 1f, layout, data)
                     } else {
-                        val cx = x + CELL / 2f
-                        var ty = y + 28f
-                        for (l in wrap(card.title, titleP, CELL - 20f, 2)) {
-                            c.drawText(l, cx, ty, titleP)
-                            ty += 14f
-                        }
-                        ty += 3f
-                        for (l in wrap(card.artist, artistP, CELL - 20f, 1)) {
-                            c.drawText(l, cx, ty, artistP)
-                            ty += 13f
-                        }
-                        // year: vertically centered on the card
-                        c.drawText(card.year.toString(), cx, y + CELL / 2f + 14f, yearP)
+                        val bmp = QrCodes.bitmap(QrCodes.customContent(card.id), 360)
+                        CardRenderer.drawFront(c, x, y, cell, 1f, layout, data, bmp)
+                        bmp.recycle()
                     }
+                    if (layout.cutLines) c.drawRect(x, y, x + cell, y + cell, cut)
                 }
                 doc.finishPage(page)
             }
@@ -75,26 +59,5 @@ object PdfExporter {
         out.outputStream().use { doc.writeTo(it) }
         doc.close()
         return out
-    }
-
-    private fun wrap(text: String, paint: Paint, maxW: Float, maxLines: Int): List<String> {
-        val lines = ArrayList<String>()
-        var cur = ""
-        for (w in text.split(' ').filter { it.isNotEmpty() }) {
-            val tryLine = if (cur.isEmpty()) w else "$cur $w"
-            if (paint.measureText(tryLine) <= maxW) {
-                cur = tryLine
-            } else {
-                if (cur.isNotEmpty()) lines.add(cur)
-                cur = w
-            }
-        }
-        if (cur.isNotEmpty()) lines.add(cur)
-        if (lines.size > maxLines) {
-            val cut = lines.take(maxLines).toMutableList()
-            cut[maxLines - 1] = cut[maxLines - 1].trimEnd() + "\u2026"
-            return cut
-        }
-        return lines
     }
 }

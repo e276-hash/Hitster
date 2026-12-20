@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -159,22 +160,13 @@ class CardsViewModel(private val c: AppContainer) : ViewModel() {
 
     fun buildPdf(ctx: android.content.Context, setId: String, name: String, onFile: (File) -> Unit) = viewModelScope.launch {
         _busy.value = true
-        runCatching { withContext(Dispatchers.Default) { PdfExporter.export(ctx, name, c.cardRepo.cardsOfSet(setId)) } }
+        runCatching { withContext(Dispatchers.Default) { PdfExporter.export(ctx, name, c.cardRepo.cardsOfSet(setId), c.cardLayouts.layout.first()) } }
             .onSuccess { onFile(it) }
             .onFailure { _msg.value = it.message }
         _busy.value = false
     }
 
     fun exportCsv(setId: String, onText: suspend (String) -> Unit) = viewModelScope.launch { onText(c.cardRepo.exportCsv(setId)) }
-
-    fun exportPdf(ctx: android.content.Context, setId: String, name: String) = viewModelScope.launch {
-        _busy.value = true
-        runCatching {
-            val file = withContext(Dispatchers.Default) { PdfExporter.export(ctx, name, c.cardRepo.cardsOfSet(setId)) }
-            Share.file(ctx, file, "application/pdf")
-        }.onFailure { _msg.value = it.message }
-        _busy.value = false
-    }
 }
 
 @Composable
@@ -240,7 +232,7 @@ fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onOk: (Str
 }
 
 @Composable
-fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit) {
+fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit, onOpenDesigner: () -> Unit) {
     val t = LocalSongTheme.current
     val ctx = LocalContext.current
     val set by vm.observeSet(setId).collectAsStateWithLifecycle(initialValue = null)
@@ -357,6 +349,8 @@ fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit) {
             NeonButton(stringResource(R.string.pdf_save), { showExport = false; vm.buildPdf(ctx, setId, name) { f -> pendingPdf = f; savePdfLauncher.launch("songline_$name.pdf") } }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 50.dp, icon = Icons.Filled.Save, fontSize = 14)
             Spacer(Modifier.height(8.dp))
             NeonButton(stringResource(R.string.export_csv), { showExport = false; exportLauncher.launch("songline_$name.csv") }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 50.dp, icon = Icons.Filled.FileUpload, fontSize = 14)
+            Spacer(Modifier.height(8.dp))
+            NeonButton(stringResource(R.string.cd_open_from_export), { showExport = false; onOpenDesigner() }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, 50.dp, icon = Icons.Filled.Brush, fontSize = 14)
         }
     }
     if (rename) NameDialog(stringResource(R.string.rename), set?.name.orEmpty(), { rename = false }) { vm.renameSet(setId, it) }

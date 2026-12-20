@@ -1,6 +1,8 @@
 package app.songline.core
 
 import androidx.room.withTransaction
+import app.songline.data.cards.CardLayout
+import app.songline.data.cards.CardLayoutStore
 import app.songline.data.db.AppDatabase
 import app.songline.data.db.CardSetEntity
 import app.songline.data.db.CustomCardEntity
@@ -25,12 +27,14 @@ data class BackupData(
     val customThemes: List<ThemeSpec> = emptyList(),
     val activeTheme: ThemeSpec? = null,
     val settings: AppSettings? = null,
+    val cardLayout: CardLayout? = null,
 )
 
 class BackupManager(
     private val db: AppDatabase,
     private val settings: SettingsRepository,
     private val themes: ThemeRepository,
+    private val layouts: CardLayoutStore,
     private val json: Json,
 ) {
     suspend fun export(): String {
@@ -42,6 +46,7 @@ class BackupManager(
             customThemes = themes.allCustom(),
             activeTheme = themes.active.first(),
             settings = settings.settings.first(),
+            cardLayout = layouts.layout.first(),
         )
         return json.encodeToString(data)
     }
@@ -57,6 +62,7 @@ class BackupManager(
         }
         data.customThemes.forEach { themes.saveCustom(it) }
         data.activeTheme?.let { themes.apply(it) }
+        data.cardLayout?.let { layouts.save(it) }
         data.settings?.let { restored ->
             // keep the locally entered Spotify client id if the backup has none
             settings.update { cur -> restored.copy(spotifyClientId = restored.spotifyClientId.ifBlank { cur.spotifyClientId }) }

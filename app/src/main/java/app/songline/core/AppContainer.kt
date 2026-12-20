@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.room.Room
+import app.songline.data.cards.CardLayoutStore
 import app.songline.data.cards.CardRepository
 import app.songline.data.db.AppDatabase
 import app.songline.data.hitster.GamesetRepository
@@ -53,8 +54,9 @@ class AppContainer(val app: Application) {
 
     val gamesets = GamesetRepository(app, http, json)
     val cardRepo = CardRepository(db.cardSetDao(), db.cardDao())
+    val cardLayouts = CardLayoutStore(settingsRepo, json)
     val resolver = CardResolver(gamesets, cardRepo, trackRepo, settingsRepo)
-    val backup = BackupManager(db, settingsRepo, themeRepo, json)
+    val backup = BackupManager(db, settingsRepo, themeRepo, cardLayouts, json)
 
     val sound = SoundFx()
 

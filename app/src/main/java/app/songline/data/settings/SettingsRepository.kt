@@ -59,6 +59,7 @@ class SettingsRepository(private val context: Context) {
         val CLIENT_ID = stringPreferencesKey("spotify_client_id")
         val EDITION = stringPreferencesKey("original_edition_sku")
         val ACTIVE_THEME = stringPreferencesKey("active_theme_json")
+        val CARD_LAYOUT = stringPreferencesKey("card_layout_json")
     }
 
     private val d = AppSettings()
@@ -104,6 +105,12 @@ class SettingsRepository(private val context: Context) {
     }
 
     val activeThemeJson: Flow<String?> = context.songlineDataStore.data.map { it[K.ACTIVE_THEME] }
+
+    val cardLayoutJson: Flow<String?> = context.songlineDataStore.data.map { it[K.CARD_LAYOUT] }
+
+    suspend fun setCardLayoutJson(json: String) {
+        context.songlineDataStore.edit { it[K.CARD_LAYOUT] = json }
+    }
 
     suspend fun setActiveThemeJson(json: String) {
         context.songlineDataStore.edit { it[K.ACTIVE_THEME] = json }

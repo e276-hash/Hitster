@@ -37,6 +37,8 @@ import app.songline.ui.game.JukeboxScreen
 import app.songline.ui.game.JukeboxViewModel
 import app.songline.ui.game.GameSetupScreen
 import app.songline.ui.home.HomeScreen
+import app.songline.ui.settings.CardDesignerScreen
+import app.songline.ui.settings.CardDesignerViewModel
 import app.songline.ui.settings.SettingsScreen
 import app.songline.ui.settings.SettingsViewModel
 
@@ -48,6 +50,7 @@ object Routes {
     const val CARDS = "cards"
     const val CARDSET = "cardset/{id}"
     const val DESIGN = "design"
+    const val CARDDESIGNER = "carddesigner"
     const val SETTINGS = "settings"
     fun cardSet(id: String) = "cardset/$id"
 }
@@ -59,6 +62,7 @@ class VmFactory(private val c: AppContainer) : ViewModelProvider.Factory {
             modelClass.isAssignableFrom(GameViewModel::class.java) -> GameViewModel(c)
             modelClass.isAssignableFrom(DesignViewModel::class.java) -> DesignViewModel(c)
             modelClass.isAssignableFrom(JukeboxViewModel::class.java) -> JukeboxViewModel(c)
+            modelClass.isAssignableFrom(CardDesignerViewModel::class.java) -> CardDesignerViewModel(c)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(c)
             modelClass.isAssignableFrom(CardsViewModel::class.java) -> CardsViewModel(c)
             else -> error("Unknown ViewModel $modelClass")
@@ -75,6 +79,7 @@ fun AppNav(globalAnimations: Boolean) {
     val activity = ctx as ComponentActivity
     val nav = rememberNavController()
     val gameVm: GameViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
+    val designerVm: CardDesignerViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
     val jukeVm: JukeboxViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
     val designVm: DesignViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
     val settingsVm: SettingsViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
@@ -136,10 +141,13 @@ fun AppNav(globalAnimations: Boolean) {
             }
             composable(Routes.CARDS) { CardSetsScreen(cardsVm, onOpenSet = { nav.navigate(Routes.cardSet(it)) }) }
             composable(Routes.CARDSET, arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
-                CardSetDetailScreen(cardsVm, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
+                CardSetDetailScreen(cardsVm, e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onOpenDesigner = { nav.navigate(Routes.CARDDESIGNER) })
             }
             composable(Routes.DESIGN) { DesignStudioScreen(designVm, globalAnimations) }
-            composable(Routes.SETTINGS) { SettingsScreen(settingsVm, onOpenDesign = { go(Routes.DESIGN) }) }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(settingsVm, onOpenDesign = { go(Routes.DESIGN) }, onOpenCardDesigner = { nav.navigate(Routes.CARDDESIGNER) })
+            }
+            composable(Routes.CARDDESIGNER) { CardDesignerScreen(designerVm, onBack = { nav.popBackStack() }) }
         }
         if (showBar) SongNavBar(navItems, if (route == Routes.CARDSET) Routes.CARDS else route, onNavigate = { go(it) })
     }
