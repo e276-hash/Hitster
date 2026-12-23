@@ -126,6 +126,55 @@ class CardsViewModel(private val c: AppContainer) : ViewModel() {
         _msg.value = summary(r) + if (r.limitReached) "  (max. $MAX_CARDS_PER_SET)" else ""
     }
 
+    /** Imports a single song link or a whole playlist link. [targetSetId] == null creates a new set. */
+    fun importLink(link: String, targetSetId: String?, onResult: (LinkImportResult) -> Unit) = viewModelScope.launch {
+        val playlistId = SpotifyLinks.extractPlaylistId(link)
+        val trackId = if (playlistId == null) SpotifyLinks.extractTrackId(link) else null
+        if (playlistId == null && trackId == null) { onResult(LinkImportResult.BadLink); return@launch }
+        _busy.value = true
+        try {
+            val tracks: List<TrackInfo>
+            var suggestedName = "Spotify"
+            if (playlistId != null) {
+                when (val r = c.spotifyApi.playlistTracks(playlistId)) {
+                    is ApiResult.Ok -> tracks = r.value
+                    ApiResult.NotLoggedIn, ApiResult.NoClientId -> { onResult(LinkImportResult.NeedLogin); return@launch }
+                    is ApiResult.Failure -> {
+                        onResult(if (r.code == 403 || r.code == 404) LinkImportResult.Forbidden else LinkImportResult.Error(r.message))
+                        return@launch
+                    }
+                    else -> { onResult(LinkImportResult.Error("rate limit")); return@launch }
+                }
+                if (targetSetId == null) {
+                    (c.spotifyApi.playlistName(playlistId) as? ApiResult.Ok)?.value?.takeIf { it.isNotBlank() }?.let { suggestedName = it }
+                }
+            } else {
+                when (val r = c.trackRepo.get(trackId.orEmpty())) {
+                    is ApiResult.Ok -> { tracks = listOf(r.value); suggestedName = r.value.title }
+                    ApiResult.NotLoggedIn, ApiResult.NoClientId -> { onResult(LinkImportResult.NeedLogin); return@launch }
+                    is ApiResult.Failure -> { onResult(LinkImportResult.Error(r.message)); return@launch }
+                    else -> { onResult(LinkImportResult.Error("rate limit")); return@launch }
+                }
+            }
+            val setId = targetSetId ?: c.cardRepo.createSet(suggestedName)
+            val cross = c.settingsRepo.settings.first().skipDuplicates
+            val res = c.cardRepo.addTracks(setId, tracks, cross)
+            onResult(LinkImportResult.Done(setId, res.imported, res.skipped, res.limitReached, res.duplicates, res.duplicateSets))
+        } catch (e: Exception) {
+            onResult(LinkImportResult.Error(e.message ?: "error"))
+        } finally {
+            _busy.value = false
+        }
+    }
+
+    fun buildPdf(ctx: android.content.Context, setId: String, name: String, onFile: (File) -> Unit) = viewModelScope.launch {
+        _busy.value = true
+        runCatching { withContext(Dispatchers.Default) { PdfExporter.export(ctx, name, c.cardRepo.cardsOfSet(setId), c.cardLayouts.layout.first()) } }
+            .onSuccess { onFile(it) }
+            .onFailure { _msg.value = it.message }
+        _busy.value = false
+    }
+
     fun exportCsv(setId: String, onText: suspend (String) -> Unit) = viewModelScope.launch { onText(c.cardRepo.exportCsv(setId)) }
 }
 
