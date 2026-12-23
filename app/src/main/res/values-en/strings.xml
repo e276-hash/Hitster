@@ -127,6 +127,8 @@
     <string name="digital_draw_sub">Optional: own sets the app may draw random cards from.</string>
     <string name="disconnect_spotify">Disconnect Spotify</string>
     <string name="draw_random">Draw random card</string>
+    <string name="dup_note">%1$d of them already exist, e.g. in: %2$s</string>
+    <string name="dup_toggle">Skip songs already in other sets</string>
     <string name="edit_card">Edit card</string>
     <string name="edition_auto">Automatic</string>
     <string name="effects">Effects</string>
@@ -136,6 +138,7 @@
     <string name="err_card_not_found">This card was not found. Check the edition in settings or update the card database.</string>
     <string name="err_db_unavailable">The original card database is unavailable. Check your connection and update it in settings.</string>
     <string name="err_duplicate">This card was already played in this game.</string>
+    <string name="err_duplicate_song">This song is already in the set “%1$s”. Tap Save again to add it anyway.</string>
     <string name="err_edition_required">This card number exists in several editions with different songs. Choose your game box\'s edition once.</string>
     <string name="err_generic">Unknown error.</string>
     <string name="err_link_unknown">This is not a valid Spotify link to a song or playlist.</string>
@@ -278,6 +281,8 @@
     <string name="setup_spotify_warning">Original cards require a Spotify connection. Tap here to set it up.</string>
     <string name="shadow">Shadow</string>
     <string name="share">Share</string>
+    <string name="skip_dups">Avoid duplicate songs</string>
+    <string name="skip_dups_sub">When importing or adding, the app checks whether a song already exists in another card set. Duplicates are skipped.</string>
     <string name="skip_song">Skip song (1 token)</string>
     <string name="song_title">Song title</string>
     <string name="sound_effects">Sound effects</string>

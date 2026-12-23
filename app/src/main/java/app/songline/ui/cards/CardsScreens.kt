@@ -34,6 +34,7 @@ import app.songline.core.AppContainer
 import app.songline.data.cards.MAX_CARDS_PER_SET
 import app.songline.data.cards.PdfExporter
 import app.songline.data.cards.QrCodes
+import app.songline.data.cards.SaveResult
 import app.songline.data.cards.SpotifyLinks
 import app.songline.data.db.CustomCardEntity
 import app.songline.data.db.SetWithCount
@@ -49,12 +50,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface LinkImportResult {
-    data class Done(val setId: String, val added: Int, val skipped: Int, val limit: Boolean) : LinkImportResult
+    data class Done(val setId: String, val added: Int, val skipped: Int, val limit: Boolean, val duplicates: Int, val dupSets: List<String>) : LinkImportResult
     object BadLink : LinkImportResult
     object Forbidden : LinkImportResult
     object NeedLogin : LinkImportResult
@@ -69,6 +71,8 @@ class CardsViewModel(private val c: AppContainer) : ViewModel() {
     val msg: StateFlow<String?> = _msg
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
+    val skipDuplicates: StateFlow<Boolean> =
+        c.settingsRepo.settings.map { it.skipDuplicates }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     private val _search = MutableStateFlow<List<TrackInfo>?>(null)
     val search: StateFlow<List<TrackInfo>?> = _search
 
@@ -84,9 +88,12 @@ class CardsViewModel(private val c: AppContainer) : ViewModel() {
     fun deleteSet(id: String) = viewModelScope.launch { c.cardRepo.deleteSet(id) }
     fun deleteCard(id: String) = viewModelScope.launch { c.cardRepo.deleteCard(id) }
 
-    /** @param onResult true = saved, false = set is full */
-    fun saveCard(card: CustomCardEntity, isNew: Boolean, onResult: (Boolean) -> Unit) = viewModelScope.launch {
-        onResult(c.cardRepo.saveCard(card, isNew))
+    fun setSkipDuplicates(v: Boolean) = viewModelScope.launch { c.settingsRepo.update { it.copy(skipDuplicates = v) } }
+
+    /** @param force save even if the song already exists in a set */
+    fun saveCard(card: CustomCardEntity, isNew: Boolean, force: Boolean, onResult: (SaveResult) -> Unit) = viewModelScope.launch {
+        val cross = c.settingsRepo.settings.first().skipDuplicates
+        onResult(c.cardRepo.saveCard(card, isNew, cross, force))
     }
 
     fun newCard(setId: String, title: String, artist: String, year: Int, spotifyId: String, cover: String) =
@@ -113,57 +120,10 @@ class CardsViewModel(private val c: AppContainer) : ViewModel() {
         _busy.value = false
     }
 
-    fun importCsv(setId: String, text: String, summary: (Int, Int) -> String) = viewModelScope.launch {
-        val r = c.cardRepo.importCsv(setId, text)
-        _msg.value = summary(r.imported, r.skipped) + if (r.limitReached) "  (max. $MAX_CARDS_PER_SET)" else ""
-    }
-
-    /** Imports a single song link or a whole playlist link. [targetSetId] == null creates a new set. */
-    fun importLink(link: String, targetSetId: String?, onResult: (LinkImportResult) -> Unit) = viewModelScope.launch {
-        val playlistId = SpotifyLinks.extractPlaylistId(link)
-        val trackId = if (playlistId == null) SpotifyLinks.extractTrackId(link) else null
-        if (playlistId == null && trackId == null) { onResult(LinkImportResult.BadLink); return@launch }
-        _busy.value = true
-        try {
-            val tracks: List<TrackInfo>
-            var suggestedName = "Spotify"
-            if (playlistId != null) {
-                when (val r = c.spotifyApi.playlistTracks(playlistId)) {
-                    is ApiResult.Ok -> tracks = r.value
-                    ApiResult.NotLoggedIn, ApiResult.NoClientId -> { onResult(LinkImportResult.NeedLogin); return@launch }
-                    is ApiResult.Failure -> {
-                        onResult(if (r.code == 403 || r.code == 404) LinkImportResult.Forbidden else LinkImportResult.Error(r.message))
-                        return@launch
-                    }
-                    else -> { onResult(LinkImportResult.Error("rate limit")); return@launch }
-                }
-                if (targetSetId == null) {
-                    (c.spotifyApi.playlistName(playlistId) as? ApiResult.Ok)?.value?.takeIf { it.isNotBlank() }?.let { suggestedName = it }
-                }
-            } else {
-                when (val r = c.trackRepo.get(trackId.orEmpty())) {
-                    is ApiResult.Ok -> { tracks = listOf(r.value); suggestedName = r.value.title }
-                    ApiResult.NotLoggedIn, ApiResult.NoClientId -> { onResult(LinkImportResult.NeedLogin); return@launch }
-                    is ApiResult.Failure -> { onResult(LinkImportResult.Error(r.message)); return@launch }
-                    else -> { onResult(LinkImportResult.Error("rate limit")); return@launch }
-                }
-            }
-            val setId = targetSetId ?: c.cardRepo.createSet(suggestedName)
-            val res = c.cardRepo.addTracks(setId, tracks)
-            onResult(LinkImportResult.Done(setId, res.imported, res.skipped, res.limitReached))
-        } catch (e: Exception) {
-            onResult(LinkImportResult.Error(e.message ?: "error"))
-        } finally {
-            _busy.value = false
-        }
-    }
-
-    fun buildPdf(ctx: android.content.Context, setId: String, name: String, onFile: (File) -> Unit) = viewModelScope.launch {
-        _busy.value = true
-        runCatching { withContext(Dispatchers.Default) { PdfExporter.export(ctx, name, c.cardRepo.cardsOfSet(setId), c.cardLayouts.layout.first()) } }
-            .onSuccess { onFile(it) }
-            .onFailure { _msg.value = it.message }
-        _busy.value = false
+    fun importCsv(setId: String, text: String, summary: (app.songline.data.cards.ImportResult) -> String) = viewModelScope.launch {
+        val cross = c.settingsRepo.settings.first().skipDuplicates
+        val r = c.cardRepo.importCsv(setId, text, cross)
+        _msg.value = summary(r) + if (r.limitReached) "  (max. $MAX_CARDS_PER_SET)" else ""
     }
 
     fun exportCsv(setId: String, onText: suspend (String) -> Unit) = viewModelScope.launch { onText(c.cardRepo.exportCsv(setId)) }
@@ -255,7 +215,7 @@ fun CardSetDetailScreen(vm: CardsViewModel, setId: String, onBack: () -> Unit, o
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) {
             val text = runCatching { ctx.contentResolver.openInputStream(u)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
-            if (text != null) vm.importCsv(setId, text) { a, b -> ctx.getString(R.string.csv_result, a, b) }
+            if (text != null) vm.importCsv(setId, text) { r -> ctx.getString(R.string.csv_result, r.imported, r.skipped) + dupNote(ctx, r.duplicates, r.duplicateSets) }
             else vm.toast(ctx.getString(R.string.csv_read_failed))
         }
     }
@@ -377,6 +337,7 @@ fun CardEditorDialog(vm: CardsViewModel, setId: String, existing: CustomCardEnti
     var cover by remember { mutableStateOf(existing?.coverUrl.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    var forceAdd by remember { mutableStateOf(false) }
 
     fun issueText(r: ApiResult<*>?): String = when (r) {
         null -> ctx.getString(R.string.err_bad_link)
@@ -402,7 +363,16 @@ fun CardEditorDialog(vm: CardsViewModel, setId: String, existing: CustomCardEnti
                 else -> {
                     val card = existing?.copy(title = title.trim(), artist = artist.trim(), year = y, spotifyId = id, coverUrl = cover.trim())
                         ?: vm.newCard(setId, title, artist, y, id, cover)
-                    vm.saveCard(card, existing == null) { ok -> if (ok) onDismiss() else error = ctx.getString(R.string.err_set_full) }
+                    vm.saveCard(card, existing == null, forceAdd) { r ->
+                        when (r) {
+                            SaveResult.Saved -> onDismiss()
+                            SaveResult.Full -> error = ctx.getString(R.string.err_set_full)
+                            is SaveResult.Duplicate -> {
+                                error = ctx.getString(R.string.err_duplicate_song, r.setName)
+                                forceAdd = true
+                            }
+                        }
+                    }
                 }
             }
         },
@@ -469,6 +439,7 @@ fun LinkImportDialog(vm: CardsViewModel, setId: String?, onDismiss: () -> Unit, 
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val skipDup by vm.skipDuplicates.collectAsStateWithLifecycle()
     var link by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var success by remember { mutableStateOf(false) }
@@ -485,7 +456,7 @@ fun LinkImportDialog(vm: CardsViewModel, setId: String?, onDismiss: () -> Unit, 
                     message = when (r) {
                         is LinkImportResult.Done -> {
                             if (setId == null) onDone(r.setId)
-                            ctx.getString(R.string.link_result, r.added, r.skipped) +
+                            ctx.getString(R.string.link_result, r.added, r.skipped) + dupNote(ctx, r.duplicates, r.dupSets) +
                                 (if (r.limit) " (max. $MAX_CARDS_PER_SET)" else "") + "\n" + ctx.getString(R.string.link_year_note)
                         }
                         LinkImportResult.BadLink -> ctx.getString(R.string.err_link_unknown)
@@ -505,9 +476,14 @@ fun LinkImportDialog(vm: CardsViewModel, setId: String?, onDismiss: () -> Unit, 
                 Icon(Icons.Filled.ContentPaste, null, tint = t.neonC)
             }
         })
+        Spacer(Modifier.height(10.dp))
+        ChipChoice(stringResource(R.string.dup_toggle), skipDup, { vm.setSkipDuplicates(!skipDup) })
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp), color = t.neonC)
         message?.let {
             Text(it, color = if (success) t.neonC else t.accentC, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
         }
     }
 }
+
+private fun dupNote(ctx: android.content.Context, duplicates: Int, sets: List<String>): String =
+    if (duplicates > 0) "\n" + ctx.getString(R.string.dup_note, duplicates, sets.take(3).joinToString(", ")) else ""

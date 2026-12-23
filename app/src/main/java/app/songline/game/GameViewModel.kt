@@ -52,7 +52,8 @@ class GameViewModel(private val c: AppContainer) : ViewModel() {
         val s = _state.value
         val pool = c.resolver.run {
             c.cardRepo.cardsOfSets(s.config?.setIds.orEmpty()).map { fromEntity(it) }
-        }.filter { it.key !in s.usedKeys }
+        }.filter { it.key !in s.usedKeys && (it.spotifyId.isBlank() || it.spotifyId !in s.usedSongs) }
+            .distinctBy { it.spotifyId.ifBlank { it.key } }
         if (pool.isEmpty()) Resolution.Fail(FailReason.NO_CARDS_LEFT) else Resolution.Ok(pool.random())
     }
 
@@ -90,7 +91,7 @@ class GameViewModel(private val c: AppContainer) : ViewModel() {
                         updatePlayer(player.id) { it.copy(tokens = (it.tokens - BUY_COST).coerceAtLeast(0)) }
                         _state.update {
                             it.copy(
-                                loading = false, current = card, usedKeys = it.usedKeys + card.key,
+                                loading = false, current = card, usedKeys = it.usedKeys + card.key, usedSongs = it.usedSongs + card.spotifyId,
                                 phase = Phase.REVEAL, forcedCorrect = true, slot = null, yearGuess = "",
                                 bonusAwarded = false, buying = false,
                             )
@@ -99,7 +100,7 @@ class GameViewModel(private val c: AppContainer) : ViewModel() {
                     }
                     s.startPhase -> _state.update {
                         it.copy(
-                            loading = false, current = card, usedKeys = it.usedKeys + card.key,
+                            loading = false, current = card, usedKeys = it.usedKeys + card.key, usedSongs = it.usedSongs + card.spotifyId,
                             phase = Phase.REVEAL, forcedCorrect = true, slot = null, yearGuess = "",
                             bonusAwarded = false,
                         )
@@ -107,7 +108,7 @@ class GameViewModel(private val c: AppContainer) : ViewModel() {
                     else -> {
                         _state.update {
                             it.copy(
-                                loading = false, current = card, usedKeys = it.usedKeys + card.key,
+                                loading = false, current = card, usedKeys = it.usedKeys + card.key, usedSongs = it.usedSongs + card.spotifyId,
                                 phase = Phase.PLACE, forcedCorrect = false, slot = null, yearGuess = "",
                                 bonusAwarded = false,
                             )
@@ -128,7 +129,7 @@ class GameViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             when (val r = c.resolver.resolveOriginal(number)) {
                 is Resolution.Ok -> {
-                    _state.update { it.copy(loading = false, current = r.card, usedKeys = it.usedKeys - card.key + r.card.key) }
+                    _state.update { it.copy(loading = false, current = r.card, usedKeys = it.usedKeys - card.key + r.card.key, usedSongs = it.usedSongs - card.spotifyId + r.card.spotifyId) }
                     if (_state.value.phase == Phase.PLACE) startPlayback(r.card)
                 }
                 is Resolution.Fail -> _state.update { it.copy(loading = false, error = r.reason, errorDetail = r.detail) }
@@ -178,7 +179,7 @@ class GameViewModel(private val c: AppContainer) : ViewModel() {
         _state.update {
             it.copy(
                 phase = Phase.SCAN, current = null, slot = null, yearGuess = "",
-                usedKeys = it.usedKeys - card.key, playbackIssue = null, playing = false,
+                usedKeys = it.usedKeys - card.key, usedSongs = it.usedSongs - card.spotifyId, playbackIssue = null, playing = false,
             )
         }
     }

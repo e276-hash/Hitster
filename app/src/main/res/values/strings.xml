@@ -127,6 +127,8 @@
     <string name="digital_draw_sub">Optional: Eigene Sets, aus denen die App zufällige Karten ziehen darf.</string>
     <string name="disconnect_spotify">Spotify trennen</string>
     <string name="draw_random">Zufallskarte ziehen</string>
+    <string name="dup_note">%1$d davon schon vorhanden, u. a. in: %2$s</string>
+    <string name="dup_toggle">Songs aus anderen Sets überspringen</string>
     <string name="edit_card">Karte bearbeiten</string>
     <string name="edition_auto">Automatisch</string>
     <string name="effects">Effekte</string>
@@ -136,6 +138,7 @@
     <string name="err_card_not_found">Diese Karte wurde nicht gefunden. Prüfe die Edition in den Einstellungen oder aktualisiere die Kartendatenbank.</string>
     <string name="err_db_unavailable">Die Original-Kartendatenbank ist nicht verfügbar. Prüfe die Internetverbindung und aktualisiere sie in den Einstellungen.</string>
     <string name="err_duplicate">Diese Karte wurde in diesem Spiel schon gespielt.</string>
+    <string name="err_duplicate_song">Dieser Song ist schon im Set „%1$s“. Tippe erneut auf Speichern, um ihn trotzdem hinzuzufügen.</string>
     <string name="err_edition_required">Für diese Kartennummer gibt es mehrere Editionen mit unterschiedlichen Songs. Wähle einmalig die Edition deiner Spielbox.</string>
     <string name="err_generic">Unbekannter Fehler.</string>
     <string name="err_link_unknown">Das ist kein gültiger Spotify-Link zu einem Song oder einer Playlist.</string>
@@ -278,6 +281,8 @@
     <string name="setup_spotify_warning">Für Original-Karten ist eine Spotify-Verbindung nötig. Tippe hier, um sie einzurichten.</string>
     <string name="shadow">Schatten</string>
     <string name="share">Teilen</string>
+    <string name="skip_dups">Doppelte Songs vermeiden</string>
+    <string name="skip_dups_sub">Beim Import und Hinzufügen wird geprüft, ob ein Song schon in einem anderen Kartenset liegt. Doppelte werden übersprungen.</string>
     <string name="skip_song">Song überspringen (1 Token)</string>
     <string name="song_title">Songtitel</string>
     <string name="sound_effects">Soundeffekte</string>

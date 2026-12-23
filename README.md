@@ -60,3 +60,6 @@ Alle Builds werden mit demselben, im Projekt abgelegten Schlüssel (`app/songlin
 
 ## Karten-Designer (Druckkarten)
 *Einstellungen → Karten-Designer* (oder im Set unter *Drucken / PDF → Kartendesign anpassen*). Gestaltet Vorder- und Rückseite der selbst gedruckten Karten: Größe (50/55/60 mm), Farben, Rahmen, Ecken, Dekoration, QR-Größe und beliebig viele Texte mit Variablen `{title} {artist} {year} {decade} {set} {no} {id} {date}`, jeweils mit Position, Größe, Schrift, Farbe und Ausrichtung. Vorschau und PDF nutzen denselben Zeichencode. Vorlagen: Klassisch, Retro, Minimal, Plakativ. Das Layout wird gespeichert und im Backup mitgesichert.
+
+## Doppelte Songs vermeiden
+Beim Import (Link, Playlist, CSV) und beim manuellen Hinzufügen prüft die App, ob ein Song schon in einem **anderen** Kartenset liegt (gleiche Spotify-ID oder gleicher Titel + Interpret). Doppelte werden übersprungen und in der Meldung mit dem Set-Namen genannt. Beim manuellen Hinzufügen gibt es eine Warnung; erneutes Speichern fügt die Karte trotzdem hinzu. Abschaltbar unter *Einstellungen → Doppelte Songs vermeiden* oder direkt im Import-Dialog. Beim digitalen Kartenziehen wird derselbe Song nie zweimal gespielt.

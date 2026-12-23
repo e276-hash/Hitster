@@ -277,6 +277,8 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenDesign: () -> Unit, onOpenCardDe
                 // ---------- printed cards
                 SectionLabel(stringResource(R.string.card_designer))
                 SettingRow(stringResource(R.string.card_designer), stringResource(R.string.card_designer_sub), { Icon(Icons.Filled.Brush, null, tint = t.neonC) }, onClick = onOpenCardDesigner)
+                Spacer(Modifier.height(10.dp))
+                SettingRow(stringResource(R.string.skip_dups), stringResource(R.string.skip_dups_sub), { SongSwitch(s.skipDuplicates) { v -> vm.update { it.copy(skipDuplicates = v) } } })
 
                 // ---------- backup
                 SectionLabel(stringResource(R.string.backup))

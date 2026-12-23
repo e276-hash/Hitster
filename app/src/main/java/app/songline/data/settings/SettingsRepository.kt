@@ -40,6 +40,8 @@ data class AppSettings(
     val spotifyClientId: String = "",
     /** Preferred edition (SKU) for original cards; empty = automatic. */
     val originalEditionSku: String = "",
+    /** Skip songs that already exist in any card set when importing / adding cards. */
+    val skipDuplicates: Boolean = true,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -58,6 +60,7 @@ class SettingsRepository(private val context: Context) {
         val MODE = stringPreferencesKey("game_mode")
         val CLIENT_ID = stringPreferencesKey("spotify_client_id")
         val EDITION = stringPreferencesKey("original_edition_sku")
+        val SKIP_DUP = booleanPreferencesKey("skip_duplicates")
         val ACTIVE_THEME = stringPreferencesKey("active_theme_json")
         val CARD_LAYOUT = stringPreferencesKey("card_layout_json")
     }
@@ -79,6 +82,7 @@ class SettingsRepository(private val context: Context) {
         gameMode = p[K.MODE]?.let { runCatching { GameMode.valueOf(it) }.getOrNull() } ?: d.gameMode,
         spotifyClientId = p[K.CLIENT_ID] ?: d.spotifyClientId,
         originalEditionSku = p[K.EDITION] ?: d.originalEditionSku,
+        skipDuplicates = p[K.SKIP_DUP] ?: d.skipDuplicates,
     )
 
     private fun write(p: MutablePreferences, s: AppSettings) {
@@ -96,6 +100,7 @@ class SettingsRepository(private val context: Context) {
         p[K.MODE] = s.gameMode.name
         p[K.CLIENT_ID] = s.spotifyClientId
         p[K.EDITION] = s.originalEditionSku
+        p[K.SKIP_DUP] = s.skipDuplicates
     }
 
     val settings: Flow<AppSettings> = context.songlineDataStore.data.map { read(it) }

@@ -61,6 +61,8 @@ data class GameUiState(
     val error: FailReason? = null,
     val errorDetail: String? = null,
     val usedKeys: Set<String> = emptySet(),
+    /** Spotify ids of songs already played (the same song may exist on cards of different sets). */
+    val usedSongs: Set<String> = emptySet(),
     val playing: Boolean = false,
     val playbackIssue: PlaybackIssue? = null,
     val winnerId: Int? = null,
